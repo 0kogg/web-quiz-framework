@@ -272,7 +272,8 @@
     place-items: center;
     inline-size: clamp(3rem, 11vw, 4rem);
     aspect-ratio: 1;
-    border-radius: var(--wqf-radius-lg) var(--wqf-radius-pill) var(--wqf-radius-pill);
+    border-radius: var(--wqf-radius-lg);
+    padding: var(--wqf-space-2);
     background: var(--wqf-tonal-bg);
     color: var(--wqf-tonal-fg);
     object-fit: contain;

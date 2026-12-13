@@ -44,6 +44,11 @@ const server = createServer((request, response) => {
     return;
   }
   if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+    if (!url.pathname.endsWith("/")) {
+      const location = `${url.pathname.replace(/^\/+/, "/")}/${url.search}`;
+      response.writeHead(308, { Location: location }).end();
+      return;
+    }
     filePath = join(filePath, "index.html");
   }
   if (!existsSync(filePath) || !statSync(filePath).isFile()) {

@@ -36,6 +36,8 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 
 **Live demo:** <https://0kogg.github.io/web-quiz-framework/> (also in [French](https://0kogg.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://0kogg.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
 
+From a checkout with dependencies installed, run `npm run preview:examples` to build and serve the demo at <http://localhost:3000/>.
+
 ---
 
 ## Core Capabilities

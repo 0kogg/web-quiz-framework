@@ -1,15 +1,12 @@
 @layer wqf-theme {
   /*
-   * Default (Material Design 3 Expressive):
-   * Google Sans Flex (Brand) + Roboto Flex (Plain) typography, 10-step radius scale,
-   * borderless elevated & tonal surfaces, connected lists, stable button shapes,
-   * Spatial vs Effects motion curves, a linear progress indicator,
-   * and geometric pass celebration emblem.
+   * Web theme based on Material 3 Expressive guidance for shape, tonal
+   * surfaces, typography, segmented lists, and motion.
    */
   [data-wqf-theme="default"] {
     --wqf-radius-md: 0.75rem;
-    --wqf-radius-lg: 1.25rem;
-    --wqf-radius-xl: 1.75rem;
+    --wqf-radius-lg: 1.75rem;
+    --wqf-radius-xl: 2rem;
     --wqf-border-width-card: 0px;
   }
 
@@ -66,6 +63,14 @@
 
   [data-wqf-theme="default"] .wqf-topbar__progress {
     bottom: 0;
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: var(--wqf-radius-pill);
+  }
+
+  [data-wqf-theme="default"] .wqf-topbar__progress-bar {
+    border-radius: inherit;
+    transition: width 320ms var(--wqf-ease-standard);
   }
 
   [data-wqf-theme="default"] .wqf-icon-button {
@@ -220,7 +225,7 @@
   [data-wqf-theme="default"] .wqf-matching__card--right {
     border-width: 1.5px;
     border-color: transparent;
-    border-radius: 0.25rem;
+    border-radius: 0.5rem;
     background: var(--wqf-surface-container);
     transition:
       background-color var(--wqf-duration) var(--wqf-ease-standard),
@@ -228,19 +233,19 @@
       color var(--wqf-duration) var(--wqf-ease-standard);
   }
 
-  /* Outer 16dp caps paired with 20dp question cards (optical roundness). */
+  /* The outside caps are rounder than the corners between options. */
   [data-wqf-theme="default"] .wqf-options:not(.wqf-options--pills) > .wqf-option:first-child,
   [data-wqf-theme="default"] .wqf-settings__group > .wqf-settings__choice:first-of-type,
   [data-wqf-theme="default"] .wqf-ordering > .wqf-ordering__item:first-child {
-    border-start-start-radius: 1rem;
-    border-start-end-radius: 1rem;
+    border-start-start-radius: 1.25rem;
+    border-start-end-radius: 1.25rem;
   }
 
   [data-wqf-theme="default"] .wqf-options:not(.wqf-options--pills) > .wqf-option:last-child,
   [data-wqf-theme="default"] .wqf-settings__group > .wqf-settings__choice:last-of-type,
   [data-wqf-theme="default"] .wqf-ordering > .wqf-ordering__item:last-child {
-    border-end-start-radius: 1rem;
-    border-end-end-radius: 1rem;
+    border-end-start-radius: 1.25rem;
+    border-end-end-radius: 1.25rem;
   }
 
   [data-wqf-theme="default"] .wqf-options--pills {
@@ -431,6 +436,8 @@
   @media (prefers-reduced-motion: no-preference) {
     [data-wqf-theme="default"] .wqf-catalog-header,
     [data-wqf-theme="default"] .wqf-intro-screen,
+    [data-wqf-theme="default"] .wqf-flashcard,
+    [data-wqf-theme="default"] .wqf-flashcard__answer,
     [data-wqf-theme="default"] .wqf-results__summary {
       animation: wqf-surface-enter 220ms var(--wqf-ease-standard) both;
     }
@@ -452,7 +459,8 @@
     [data-wqf-theme="default"] .wqf-button:not(.wqf-button--link),
     [data-wqf-theme="default"] .wqf-icon-button,
     [data-wqf-theme="default"] .wqf-ordering__button,
-    [data-wqf-theme="default"] .wqf-progress__bar {
+    [data-wqf-theme="default"] .wqf-progress__bar,
+    [data-wqf-theme="default"] .wqf-topbar__progress-bar {
       transition: none;
     }
   }

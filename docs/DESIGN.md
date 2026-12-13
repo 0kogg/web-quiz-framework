@@ -191,7 +191,7 @@ Dark values live in the same declarations (the second `light-dark()` argument); 
 
 ### 3.3 Built-In Theme Presets
 Every preset supports both **light** and **dark** modes:
-1. **`default`**: Material Design 3 Expressive — borderless elevated cards on a cool tonal canvas, Google Blue accents (or build-time `themeSeed`), pill buttons with tonal press feedback, connected option groups with stable corners and emphasized selected text, a linear progress track, `48px` coarse touch targets, and M3 Expressive Spatial vs. Effects motion physics.
+1. **`default`**: Custom web theme based on [Material 3 Expressive](https://m3.material.io/). It uses tonal surfaces, segmented option groups, pill actions, and larger `--wqf-radius-lg` (28px) and `--wqf-radius-xl` (32px) corners. Quiz options retain their corner shape and use tonal fill, an accent border, and native checkbox or radio state to indicate selection. Flashcards use a rounded study surface with an inset answer panel and place keyboard focus on the newly revealed answer or next card.
 2. **`minimal`**: Editorial typography, zero shadows, flat hairline borders, generous whitespace, monochrome accents, and a real muted surface for hints and answer keys.
 3. **`vibrant`**: Rounded geometry, pink/purple accents and control borders, gradient catalog header and results summary, and lively option states.
 4. **`legacy`**: Preserves the original sharp-cornered, high-contrast academic design with 2px card borders, flat shadows, Slate/Blue accents, and a 4px left accent edge on selected options.

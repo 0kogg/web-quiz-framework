@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { CompiledQuiz } from "../../schema";
 import { useTranslate, type Translate } from "../i18n";
 import { scheduleCard, studyQueue, type SrsRating } from "../srs";
@@ -44,6 +44,17 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
   const [allMode, setAllMode] = useState(false);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const cardTitleRef = useRef<HTMLHeadingElement>(null);
+  const answerTitleRef = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (moveFocus.current) {
+      moveFocus.current = false;
+      (answerTitleRef.current ?? cardTitleRef.current ?? headingRef.current)?.focus();
+    }
+  }, [revealed, index, allMode]);
 
   const allIds = quiz.questions.map((question) => question.id);
   const effectiveQueue = allMode ? allIds : queue;
@@ -56,39 +67,34 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
     }
     const next = recordSrsReview(quiz.slug, currentId, rating, Date.now(), storage);
     setCards(next);
+    moveFocus.current = true;
     setRevealed(false);
     setIndex(index + 1);
   };
 
-  // Keys 1–4 rate a revealed card (outside text fields).
-  useEffect(() => {
-    if (!revealed || question === undefined) {
+  // Single-character shortcuts are active only while focus is in study mode.
+  const handleKey = (event: KeyboardEvent): void => {
+    if (
+      !revealed ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      (event.target instanceof HTMLElement &&
+        event.target.closest("input, textarea, select, [contenteditable]") !== null)
+    ) {
       return;
     }
-    const handleKey = (event: KeyboardEvent): void => {
-      const target = event.target;
-      if (
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        (target instanceof HTMLElement && target.closest("input, textarea, select") !== null)
-      ) {
-        return;
-      }
-      const rating = RATINGS[Number(event.key) - 1];
-      if (rating !== undefined && /^[1-4]$/.test(event.key)) {
-        event.preventDefault();
-        rate(rating);
-      }
-    };
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-    };
-  });
+    const rating = RATINGS[Number(event.key) - 1];
+    if (rating !== undefined && /^[1-4]$/.test(event.key)) {
+      event.preventDefault();
+      rate(rating);
+    }
+  };
 
   const heading = (
-    <h1 class="wqf-flashcards__title" tabIndex={-1} data-wqf-heading>
+    <h1 ref={headingRef} class="wqf-flashcards__title" tabIndex={-1} data-wqf-heading>
       {t("flashcards.title")}
     </h1>
   );
@@ -105,6 +111,7 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
                 type="button"
                 class="wqf-button wqf-button--primary"
                 onClick={() => {
+                  moveFocus.current = true;
                   setAllMode(true);
                   setIndex(0);
                   setRevealed(false);
@@ -117,6 +124,7 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
                 type="button"
                 class="wqf-button wqf-button--primary"
                 onClick={() => {
+                  moveFocus.current = true;
                   setIndex(0);
                   setRevealed(false);
                 }}
@@ -136,7 +144,7 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
   const questionNumber = quiz.questions.indexOf(question) + 1;
   const now = Date.now();
   return (
-    <main id="wqf-main" class="wqf-flashcards">
+    <main id="wqf-main" class="wqf-flashcards" onKeyDown={handleKey}>
       <header class="wqf-flashcards__header">
         {heading}
         <span class="wqf-flashcards__progress">
@@ -146,16 +154,28 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
           })}
         </span>
       </header>
+      <div class="wqf-progress" aria-hidden="true">
+        <div
+          class="wqf-progress__bar"
+          style={{ width: `${((index + 1) / effectiveQueue.length) * 100}%` }}
+        />
+      </div>
 
-      <article class="wqf-card wqf-flashcard" aria-live="polite">
-        <h2 class="wqf-flashcard__title">
+      <article
+        key={question.id}
+        class="wqf-card wqf-flashcard"
+        aria-labelledby="wqf-flashcard-title"
+      >
+        <h2 ref={cardTitleRef} id="wqf-flashcard-title" class="wqf-flashcard__title" tabIndex={-1}>
           {question.title ?? t("quiz.question", { number: questionNumber })}
         </h2>
         <RichContent html={question.prompt} />
 
         {revealed ? (
-          <section class="wqf-flashcard__answer" aria-label={t("results.correctAnswer")}>
-            <h3 class="wqf-eyebrow">{t("results.correctAnswer")}</h3>
+          <section class="wqf-flashcard__answer" aria-labelledby="wqf-flashcard-answer">
+            <h3 ref={answerTitleRef} id="wqf-flashcard-answer" class="wqf-eyebrow" tabIndex={-1}>
+              {t("results.correctAnswer")}
+            </h3>
             <CorrectAnswerSummary question={question} />
             {question.explanation !== undefined && (
               <>
@@ -171,6 +191,7 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
             type="button"
             class="wqf-button wqf-button--primary wqf-flashcard__reveal"
             onClick={() => {
+              moveFocus.current = true;
               setRevealed(true);
             }}
           >

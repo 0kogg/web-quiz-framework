@@ -76,7 +76,10 @@ test("clearing the last selection updates progress and disables checking", async
   await openQuiz(page);
   await page.getByRole("button", { name: "Next question" }).click();
   const option = page.getByRole("checkbox", { name: "string", exact: true });
+  const row = page.locator(".wqf-option").filter({ has: option });
+  const radius = await row.evaluate((element) => getComputedStyle(element).borderRadius);
   await option.check();
+  await expect(row).toHaveCSS("border-radius", radius);
   const progress = page.locator(".wqf-sidebar .wqf-progress__label");
   await expect(progress).toHaveText("1 of 9 answered");
   await option.uncheck();

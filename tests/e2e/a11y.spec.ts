@@ -61,7 +61,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Study with flashcards" }).click();
       await expectNoViolations(page, "flashcard front");
       await page.getByRole("button", { name: "Show answer" }).click();
+      await expect(page.getByRole("heading", { name: "Correct answer" })).toBeFocused();
       await expectNoViolations(page, "flashcard back");
+      await page.keyboard.press("3");
+      await expect(page.locator("#wqf-flashcard-title")).toBeFocused();
+      await expect(page.getByRole("button", { name: "Show answer" })).toBeVisible();
     });
   });
 }
