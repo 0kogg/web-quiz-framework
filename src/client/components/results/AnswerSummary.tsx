@@ -100,7 +100,7 @@ export function AnswerSummary({
       }
       return (
         <>
-          <p>{answer.text}</p>
+          <p class="wqf-response__text">{answer.text}</p>
           {answer.selfAssessment !== undefined && (
             <p class="wqf-muted">
               {t("results.selfAssessment", {

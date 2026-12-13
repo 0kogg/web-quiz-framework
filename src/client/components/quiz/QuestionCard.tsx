@@ -1,6 +1,7 @@
 import type { JSX, TargetedKeyboardEvent } from "preact";
-import type { Answer, GradeResult } from "../../../engine";
+import { hasResponse, type Answer, type GradeResult } from "../../../engine";
 import type { CompiledQuestion, CompiledQuiz } from "../../../schema";
+import { formatNumber } from "../../format";
 import { useTranslate } from "../../i18n";
 import { HintToggle } from "../HintToggle";
 import { QuestionFeedback } from "../QuestionFeedback";
@@ -51,7 +52,7 @@ export function QuestionCard({
   const fallback =
     canCheck && answer === undefined ? initialAnswer(question, quiz.slug) : undefined;
   const showCheck = question.type !== "long-answer" && canCheck && !printing;
-  const checkBlocked = answer === undefined && fallback === undefined;
+  const checkBlocked = !hasResponse(answer) && fallback === undefined;
   const checkHelpId = `wqf-${question.id}-check-help`;
   return (
     <article
@@ -65,6 +66,9 @@ export function QuestionCard({
           {t("quiz.question", { number: index + 1 })}
           {question.title === undefined ? "" : `: ${question.title}`}
         </h2>
+        <span class="wqf-question-card__points">
+          {t("common.points", { points: formatNumber(question.points) })}
+        </span>
       </header>
       <QuestionView
         question={question}
@@ -73,7 +77,7 @@ export function QuestionCard({
         result={result}
         disabled={locked}
         showCorrectAnswer={quiz.settings.showCorrectAnswer}
-        onCheck={canCheck ? () => onCheck() : undefined}
+        onCheck={canCheck && !checkBlocked ? () => onCheck(fallback) : undefined}
         seed={quiz.slug}
         optionSeed={optionSeed}
         reviewMode={reviewMode}

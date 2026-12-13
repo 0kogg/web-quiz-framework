@@ -1,8 +1,11 @@
 import { z } from "zod";
 
 /** Built-in theme presets (see docs/DESIGN.md §3.3). */
-export const THEME_NAMES = ["default", "minimal", "vibrant"] as const;
+export const THEME_NAMES = ["default", "minimal", "vibrant", "legacy"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
+
+/** 6-digit hex color used as a Material Design 3 seed (`#RRGGBB`). */
+export const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 /** Color-scheme preference; `"auto"` follows the OS setting. */
 export const COLOR_SCHEMES = ["auto", "light", "dark"] as const;
@@ -102,6 +105,11 @@ export const SiteConfigSchema = z.object({
   outDir: z.string().min(1).default("./dist"),
   basePath: z.string().default("/"),
   theme: z.enum(THEME_NAMES).default("default"),
+  /** Optional 6-digit hex seed color (`#RRGGBB`) for generating Material Design 3 tokens. */
+  themeSeed: z
+    .string()
+    .regex(HEX_COLOR_PATTERN, "themeSeed must be a 6-digit hex color like #6750A4")
+    .optional(),
   colorScheme: z.enum(COLOR_SCHEMES).default("auto"),
   customCss: StylesheetPathsSchema.optional(),
   favicon: z.string().min(1).optional(),

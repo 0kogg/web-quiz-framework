@@ -18,13 +18,26 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--wqf-space-3);
+    justify-content: space-between;
+    gap: var(--wqf-space-2) var(--wqf-space-3);
   }
 
   .wqf-question-card__title {
+    min-width: 0;
     margin: 0;
     font-size: var(--wqf-text-sm);
-    font-weight: 700;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--wqf-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .wqf-question-card__points {
+    flex: none;
+    white-space: nowrap;
+    font-size: var(--wqf-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     color: var(--wqf-text-muted);
   }
 
@@ -86,6 +99,10 @@
     border-radius: var(--wqf-radius-md);
     background: var(--wqf-surface);
     cursor: pointer;
+    transition:
+      background-color var(--wqf-duration) var(--wqf-ease-standard),
+      border-color var(--wqf-duration) var(--wqf-ease-standard),
+      box-shadow var(--wqf-duration) var(--wqf-ease-standard);
   }
 
   .wqf-option--pill {
@@ -117,8 +134,14 @@
     outline-offset: 2px;
   }
 
-  .wqf-option:has(input:focus-visible) input {
+  .wqf-root .wqf-option input:is([type="radio"], [type="checkbox"]):focus-visible {
     outline: none;
+  }
+
+  .wqf-option img {
+    max-inline-size: min(100%, 24rem);
+    max-block-size: 16rem;
+    object-fit: contain;
   }
 
   .wqf-option[data-wqf-status] {
@@ -202,16 +225,35 @@
 
   /* ---------- Hint ---------- */
   .wqf-hint__toggle {
-    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wqf-space-1);
+    padding: var(--wqf-space-1) 0;
     border: none;
-    background: none;
+    border-radius: var(--wqf-radius-control);
+    background: transparent;
     color: var(--wqf-accent);
     font: inherit;
     font-size: var(--wqf-text-sm);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    font-weight: 500;
+    text-decoration: none;
     cursor: pointer;
+    transition: color var(--wqf-duration) var(--wqf-ease-standard);
+  }
+
+  .wqf-hint__toggle .wqf-icon {
+    transition: transform var(--wqf-duration) var(--wqf-ease-standard);
+  }
+
+  .wqf-hint__toggle[aria-expanded="true"] .wqf-icon {
+    transform: rotate(180deg);
+  }
+
+  @media (any-hover: hover) {
+    .wqf-hint__toggle:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   .wqf-hint__content {
@@ -219,7 +261,7 @@
     padding: var(--wqf-space-3) var(--wqf-space-4);
     border-inline-start: 3px solid var(--wqf-accent);
     border-radius: 0 var(--wqf-radius-md) var(--wqf-radius-md) 0;
-    background: var(--wqf-surface-muted);
+    background: var(--wqf-surface-container);
   }
 
   /* ---------- Short answer ---------- */
@@ -232,15 +274,17 @@
   .wqf-answer-key__title {
     margin: 0 0 var(--wqf-space-1);
     font-size: var(--wqf-text-xs);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--wqf-text-muted);
   }
 
   .wqf-answer-key ul {
     margin: 0;
     padding-inline-start: 1.25em;
+  }
+
+  .wqf-answer-key code {
+    overflow-wrap: anywhere;
   }
 
   /* ---------- Long answer ---------- */
@@ -265,6 +309,7 @@
   .wqf-word-count {
     margin: calc(-1 * var(--wqf-space-1)) 0 0;
     font-size: var(--wqf-text-sm);
+    font-variant-numeric: tabular-nums;
     color: var(--wqf-text-muted);
   }
 
@@ -292,6 +337,7 @@
   }
 
   .wqf-rubric > legend {
+    max-width: 100%;
     padding: 0 var(--wqf-space-1);
   }
 
@@ -330,6 +376,7 @@
 
   /* ---------- Terminal output ---------- */
   .wqf-terminal {
+    max-width: 100%;
     margin: 0;
     padding: var(--wqf-space-3) var(--wqf-space-4);
     overflow-x: auto;
@@ -362,13 +409,13 @@
     width: 9rem;
     max-width: 100%;
     margin: 0 0.25rem;
-    padding: 0.15rem 0.4rem;
+    padding: 0.2rem 0.5rem;
     font: inherit;
     line-height: 1.5;
     color: var(--wqf-text);
-    background: var(--wqf-surface);
-    border: 1px solid var(--wqf-border-control);
-    border-bottom: 3px solid var(--wqf-accent);
+    background: var(--wqf-surface-container);
+    border: 1px solid var(--wqf-border);
+    border-bottom: 2px solid var(--wqf-accent);
     border-radius: var(--wqf-radius-control) var(--wqf-radius-control) 0 0;
   }
 
@@ -409,7 +456,9 @@
   }
 
   .wqf-ordering__item--dragging {
-    opacity: 0.5;
+    background: var(--wqf-surface);
+    box-shadow: var(--wqf-shadow-md);
+    opacity: 0.96;
   }
 
   .wqf-ordering__item--drop-target {
@@ -442,14 +491,15 @@
     background: var(--wqf-surface-muted);
     box-shadow: inset 0 0 0 1px var(--wqf-border);
     font-size: var(--wqf-text-sm);
-    font-weight: 700;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .wqf-ordering__body {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: var(--wqf-space-1);
     min-width: 0;
   }
 
@@ -466,10 +516,21 @@
     width: 2.25rem;
     height: 2.25rem;
     border: 1px solid var(--wqf-border-control);
-    border-radius: var(--wqf-radius-md);
+    border-radius: var(--wqf-radius-chip);
     background: var(--wqf-surface);
     color: var(--wqf-text);
     cursor: pointer;
+    transition:
+      background-color var(--wqf-duration) var(--wqf-ease-standard),
+      border-color var(--wqf-duration) var(--wqf-ease-standard),
+      color var(--wqf-duration) var(--wqf-ease-standard);
+  }
+
+  @media (pointer: coarse) {
+    .wqf-ordering__button {
+      width: 3rem;
+      height: 3rem;
+    }
   }
 
   .wqf-ordering__button:disabled {
@@ -480,7 +541,7 @@
   }
 
   .wqf-ordering__button:active:not(:disabled) {
-    transform: translateY(1px);
+    background: var(--wqf-accent-tint-strong);
   }
 
   @media (any-hover: hover) {
@@ -545,12 +606,14 @@
   /* Left cards draw their border on the surrounding pair. */
   .wqf-matching__card--left {
     flex: 1;
+    min-width: 0;
     border-color: transparent;
     background: transparent;
   }
 
   .wqf-matching__card--right {
     justify-content: space-between;
+    overflow-wrap: anywhere;
   }
 
   .wqf-matching__card--assigned {
@@ -559,7 +622,7 @@
   }
 
   .wqf-matching__card:active:not(:disabled) {
-    transform: translateY(1px);
+    background: var(--wqf-accent-tint-strong);
   }
 
   .wqf-matching__card:disabled {
@@ -577,6 +640,7 @@
 
   .wqf-matching__label {
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .wqf-matching__assigned {
@@ -591,7 +655,6 @@
 
   .wqf-matching__assigned--empty {
     font-weight: 400;
-    font-style: italic;
     color: var(--wqf-text-muted);
   }
 
@@ -606,7 +669,8 @@
     background: var(--wqf-accent);
     color: var(--wqf-accent-contrast);
     font-size: var(--wqf-text-xs);
-    font-weight: 700;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .wqf-matching__clear {
@@ -637,7 +701,9 @@
     display: flex;
     align-items: flex-start;
     gap: var(--wqf-space-2);
-    font-weight: 600;
+    min-width: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
   }
 
   .wqf-question--locked .wqf-matching__card--right {

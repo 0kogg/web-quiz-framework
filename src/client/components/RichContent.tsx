@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { useTranslate } from "../i18n";
 
 export interface RichContentProps {
@@ -29,12 +29,13 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
   const t = useTranslate();
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = ref.current;
     if (root === null) {
       return;
     }
     const toolbars: HTMLElement[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
     for (const pre of root.querySelectorAll("pre")) {
       // The button sits in a bar above the code so it never covers a line.
       const toolbar = document.createElement("div");
@@ -45,6 +46,12 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
       button.setAttribute("aria-label", t("code.copyCode"));
       button.textContent = t("code.copy");
       button.addEventListener("click", () => {
+        // Clipboard.writeText does not emit a copy event. Let the quiz's
+        // integrity monitor record the attempt and enforce its copy policy.
+        if (!button.dispatchEvent(new Event("copy", { bubbles: true, cancelable: true }))) {
+          button.textContent = t("code.copyFailed");
+          return;
+        }
         const clipboard = (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
         const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
         if (clipboard === undefined) {
@@ -53,9 +60,11 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
         void clipboard.writeText(code).then(
           () => {
             button.textContent = t("code.copied");
-            setTimeout(() => {
-              button.textContent = t("code.copy");
-            }, 1500);
+            timers.push(
+              setTimeout(() => {
+                button.textContent = t("code.copy");
+              }, 1500),
+            );
           },
           () => {
             button.textContent = t("code.copyFailed");
@@ -68,6 +77,9 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
       toolbars.push(toolbar);
     }
     return () => {
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
       for (const toolbar of toolbars) {
         toolbar.nextElementSibling?.classList.remove("wqf-has-toolbar");
         toolbar.remove();

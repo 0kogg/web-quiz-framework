@@ -23,6 +23,7 @@
 
   .wqf-flashcards__progress {
     font-size: var(--wqf-text-sm);
+    font-variant-numeric: tabular-nums;
     color: var(--wqf-text-muted);
   }
 
@@ -31,6 +32,7 @@
     flex-direction: column;
     gap: var(--wqf-space-4);
     min-height: 14rem;
+    border-radius: var(--wqf-radius-lg);
   }
 
   .wqf-flashcard__title {
@@ -71,7 +73,8 @@
   .wqf-flashcards__rating {
     --wqf-rating: var(--wqf-accent);
     flex-direction: column;
-    gap: 0.15rem;
+    gap: var(--wqf-space-1);
+    border-radius: var(--wqf-radius-md);
     border-color: color-mix(in srgb, var(--wqf-rating) 40%, var(--wqf-surface));
     background: color-mix(in srgb, var(--wqf-rating) 9%, var(--wqf-surface));
     color: var(--wqf-text);

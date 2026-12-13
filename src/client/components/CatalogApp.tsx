@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { FeedbackMode } from "../../schema";
+import type { CompiledQuiz, FeedbackMode } from "../../schema";
 import { useTranslate, type MessageKey } from "../i18n";
 import {
   loadFeedbackMode,
@@ -18,6 +18,7 @@ export interface CatalogQuizEntry {
   slug: string;
   title: string;
   description: string;
+  cover?: CompiledQuiz["cover"];
   category?: string;
   difficulty?: string;
   tags: string[];
@@ -266,15 +267,31 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
         <section class="wqf-filters" aria-label={t("catalog.filters")}>
           <label class="wqf-search">
             <span class="wqf-eyebrow">{t("catalog.search")}</span>
-            <input
-              class="wqf-text-input"
-              type="search"
-              value={search}
-              placeholder={t("catalog.searchPlaceholder")}
-              onInput={(event) => {
-                setSearch(event.currentTarget.value);
-              }}
-            />
+            <span class="wqf-search__box">
+              <Icon name="search" />
+              <input
+                class="wqf-text-input"
+                type="search"
+                autoComplete="off"
+                value={search}
+                placeholder={t("catalog.searchPlaceholder")}
+                onInput={(event) => {
+                  setSearch(event.currentTarget.value);
+                }}
+              />
+              {search !== "" && (
+                <button
+                  type="button"
+                  class="wqf-search__clear"
+                  aria-label={t("catalog.clearFilters")}
+                  onClick={() => {
+                    setSearch("");
+                  }}
+                >
+                  <Icon name="close" />
+                </button>
+              )}
+            </span>
           </label>
           {hasFilterFields &&
             (narrow ? (
@@ -357,12 +374,26 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
               return (
                 <li key={quiz.slug}>
                   <article class="wqf-card wqf-quiz-card">
-                    <h2 class="wqf-quiz-card__title">
-                      {/* The title link covers the whole card (see .wqf-quiz-card__link). */}
-                      <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
-                        {quiz.title}
-                      </a>
-                    </h2>
+                    <header class="wqf-quiz-card__heading">
+                      <h2 class="wqf-quiz-card__title">
+                        <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
+                          {quiz.title}
+                        </a>
+                      </h2>
+                      {quiz.cover === undefined ? (
+                        <span class="wqf-quiz-card__art" aria-hidden="true">
+                          <Icon name="sparkle" />
+                        </span>
+                      ) : (
+                        <img
+                          class="wqf-quiz-card__art"
+                          src={quiz.cover.src}
+                          alt={quiz.cover.alt}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
+                    </header>
                     {quiz.description !== "" && (
                       <p class="wqf-quiz-card__description">{quiz.description}</p>
                     )}

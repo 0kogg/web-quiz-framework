@@ -17,13 +17,18 @@
       "icon": "link"
     },
     {
+      "label": "Français",
+      "href": "../fr/index.html",
+      "icon": "link"
+    },
+    {
       "label": "التوثيق (بالإنجليزية)",
       "href": "../docs/index.html",
       "icon": "link"
     },
     {
       "label": "GitHub",
-      "href": "https://github.com/XxsansxV/web-quiz-framework",
+      "href": "https://github.com/0kogg/web-quiz-framework",
       "icon": "github"
     }
   ]

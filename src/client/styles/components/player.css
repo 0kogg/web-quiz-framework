@@ -15,11 +15,12 @@
   .wqf-player__header {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: var(--wqf-space-1);
   }
 
   .wqf-player__counter {
     margin: 0;
+    font-variant-numeric: tabular-nums;
   }
 
   .wqf-player__title {
@@ -42,6 +43,7 @@
   .wqf-player__summary .wqf-results__score {
     margin: 0;
     font-size: var(--wqf-text-2xl);
-    font-weight: 800;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }

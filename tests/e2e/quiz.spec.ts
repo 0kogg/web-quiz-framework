@@ -72,6 +72,21 @@ test("completes the showcase quiz in immediate mode", async ({ page }) => {
   await expect(page.locator(".wqf-quiz-card").first()).toContainText("Best");
 });
 
+test("clearing the last selection updates progress and disables checking", async ({ page }) => {
+  await openQuiz(page);
+  await page.getByRole("button", { name: "Next question" }).click();
+  const option = page.getByRole("checkbox", { name: "string", exact: true });
+  await option.check();
+  const progress = page.locator(".wqf-sidebar .wqf-progress__label");
+  await expect(progress).toHaveText("1 of 9 answered");
+  await option.uncheck();
+  await expect(progress).toHaveText("0 of 9 answered");
+  await expect(page.getByRole("button", { name: "Check answer", exact: true })).toBeDisabled();
+  await page.reload();
+  await page.getByRole("button", { name: "Resume quiz", exact: true }).click();
+  await expect(progress).toHaveText("0 of 9 answered");
+});
+
 test("clicking anywhere on an option card selects it", async ({ page }) => {
   await openQuiz(page);
   const option = page.locator(".wqf-option").filter({ hasText: "201 Created" });

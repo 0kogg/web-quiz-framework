@@ -12,7 +12,9 @@ export type IconName =
   | "close"
   | "grip"
   | "list"
-  | "settings";
+  | "search"
+  | "settings"
+  | "sparkle";
 
 const PATHS: Record<IconName, JSX.Element> = {
   "arrow-down": <path d="M12 5v14M6 13l6 6 6-6" />,
@@ -39,12 +41,21 @@ const PATHS: Record<IconName, JSX.Element> = {
     </g>
   ),
   list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2" />
+    </>
+  ),
   settings: (
     <>
       <path d="M4 7h8M16 7h4M4 17h4M12 17h8" />
       <circle cx="14" cy="7" r="2" />
       <circle cx="10" cy="17" r="2" />
     </>
+  ),
+  sparkle: (
+    <path d="M10 3c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7Zm8 11v7m-3.5-3.5h7" />
   ),
 };
 
@@ -61,7 +72,7 @@ export function Icon({ name }: { name: IconName }): JSX.Element {
       height="1em"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.75"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"

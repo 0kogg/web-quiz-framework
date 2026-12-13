@@ -36,6 +36,9 @@ export function Modal({
       }
     }
     return () => {
+      if (dialog?.open && typeof dialog.close === "function") {
+        dialog.close();
+      }
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }

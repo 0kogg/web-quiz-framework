@@ -34,7 +34,7 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 
 > **Status:** Feature-complete for the documented v1 scope and published on npm as [`web-quiz-framework`](https://www.npmjs.com/package/web-quiz-framework). See [docs/PLAN.md](./docs/PLAN.md) for the roadmap and non-goals.
 
-**Live demo:** <https://xxsansxv.github.io/web-quiz-framework/> (also in [French](https://xxsansxv.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://xxsansxv.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
+**Live demo:** <https://0kogg.github.io/web-quiz-framework/> (also in [French](https://0kogg.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://0kogg.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
 
 ---
 
@@ -56,7 +56,7 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 - **Multi-Quiz Index & Client Persistence**: Automatically generates a searchable, filterable catalog page with per-quiz progress, best-score, and review badges stored in `localStorage`.
 - **Results, Review & Study**: Per-tag performance analytics, attempt history with JSON/CSV export, shareable result links (encoded in the URL fragment), a persisted missed-question queue, and a spaced-repetition flashcard mode.
 - **Interop & Printing**: Import CSV or Anki text exports, export CSV/QTI 2.1/SCORM 1.2 packages, and print handouts with a dedicated print stylesheet.
-- **Theming & CSS Architecture**: Isolated `.wqf-*` styles structured with CSS `@layer` cascade rules and `--wqf-*` design tokens, shipping three preset themes with light/dark support plus site-wide and per-quiz CSS overrides.
+- **Theming & CSS Architecture**: Isolated `.wqf-*` styles structured with CSS `@layer` cascade rules and `--wqf-*` design tokens, shipping four preset themes (Material Design 3 `default`, `minimal`, `vibrant`, and `legacy`) with light/dark support plus site-wide and per-quiz CSS overrides.
 - **Translations & Right-to-Left**: Bundled UI translations (Spanish, French, German, Arabic) chosen by `locale`, per-string `messages` overrides, and mirrored right-to-left layouts.
 - **Integrity Mode & Attempt Events**: Opt-in per-quiz integrity mode records leaving the page, leaving full screen, and copying, with warnings or automatic submission (a classroom deterrent, stated as such); `wqf:*` DOM events let a site forward attempts to its own endpoint.
 - **Offline & Portable Progress**: Opt-in `offline: true` caches the whole site with a service worker; learners can back up their progress to a file and restore it in another browser.

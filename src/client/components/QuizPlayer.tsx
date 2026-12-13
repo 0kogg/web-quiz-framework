@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import type { AttemptSummary } from "../../engine";
+import { hasResponse, type AttemptSummary } from "../../engine";
 import type { CompiledQuiz, FeedbackMode } from "../../schema";
 import { useTranslate } from "../i18n";
 import type { StorageLike } from "../storage";
@@ -85,6 +85,7 @@ export function QuizPlayer({
   const answer = state.answers[question.id];
   const fallback =
     canCheck && answer === undefined ? initialAnswer(question, quiz.slug) : undefined;
+  const checkBlocked = !hasResponse(answer) && fallback === undefined;
   const isLast = state.currentIndex >= state.questions.length - 1;
   // One primary action: Check while the question is unchecked, then Next/Finish.
   const forward = canCheck ? "wqf-button--secondary" : "wqf-button--primary";
@@ -107,7 +108,7 @@ export function QuizPlayer({
         result={result}
         disabled={state.isLocked(question.id)}
         showCorrectAnswer={quiz.settings.showCorrectAnswer}
-        onCheck={canCheck ? () => state.check(question.id) : undefined}
+        onCheck={canCheck && !checkBlocked ? () => state.check(question.id, fallback) : undefined}
         seed={quiz.slug}
         optionSeed={
           quiz.settings.shuffleOptions ? `${state.session.seed}:${question.id}:options` : undefined
@@ -122,7 +123,7 @@ export function QuizPlayer({
           <button
             type="button"
             class="wqf-button wqf-button--primary"
-            disabled={answer === undefined && fallback === undefined}
+            disabled={checkBlocked}
             onClick={() => state.check(question.id, fallback)}
           >
             {t("quiz.check")}
@@ -139,11 +140,21 @@ export function QuizPlayer({
             {t("quiz.previous")}
           </button>
           {isLast ? (
-            <button type="button" class={`wqf-button ${forward}`} onClick={() => void submit()}>
+            <button
+              key={`finish-${forward}`}
+              type="button"
+              class={`wqf-button ${forward}`}
+              onClick={() => void submit()}
+            >
               {t("quiz.finish")}
             </button>
           ) : (
-            <button type="button" class={`wqf-button ${forward}`} onClick={state.next}>
+            <button
+              key={`next-${forward}`}
+              type="button"
+              class={`wqf-button ${forward}`}
+              onClick={state.next}
+            >
               {t("quiz.next")}
               <Icon name="arrow-right" />
             </button>

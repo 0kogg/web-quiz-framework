@@ -44,6 +44,7 @@ export function useIntegrityMonitor({
       return;
     }
     let lastLeave = 0;
+    let pendingBlur: number | undefined;
     const leave = (kind: IntegrityEventKind): void => {
       const now = Date.now();
       if (now - lastLeave < LEAVE_DEDUPE_MS) {
@@ -60,7 +61,8 @@ export function useIntegrityMonitor({
     const onBlur = (): void => {
       // Focus moving into an embedded frame (a video in a question) blurs the
       // window without leaving the page.
-      window.setTimeout(() => {
+      window.clearTimeout(pendingBlur);
+      pendingBlur = window.setTimeout(() => {
         if (!(document.activeElement instanceof HTMLIFrameElement)) {
           leave("focus-loss");
         }
@@ -86,6 +88,7 @@ export function useIntegrityMonitor({
     document.addEventListener("fullscreenchange", onFullscreen);
     root?.addEventListener("copy", onCopy);
     return () => {
+      window.clearTimeout(pendingBlur);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("fullscreenchange", onFullscreen);

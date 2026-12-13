@@ -3,11 +3,14 @@
   [data-wqf-theme="vibrant"] {
     --wqf-bg: light-dark(#fdf4ff, #1a0b1e);
     --wqf-surface: light-dark(#ffffff, #2a1130);
+    --wqf-surface-container: light-dark(#fce7f3, #3b1543);
     --wqf-surface-muted: light-dark(#fce7f3, #3b1543);
     --wqf-border: light-dark(#f9a8d4, #6b2154);
     --wqf-border-control: light-dark(#a3508f, #c084b0);
     --wqf-accent: light-dark(#db2777, #f472b6);
     --wqf-accent-contrast: light-dark(#ffffff, #2a1130);
+    --wqf-tonal-bg: light-dark(#fce7f3, #501858);
+    --wqf-tonal-fg: light-dark(#831843, #fbcfe8);
     --wqf-correct: light-dark(#047857, #34d399);
     --wqf-correct-bg: light-dark(#d1fae5, #064e3b);
     --wqf-partial: light-dark(#b45309, #fbbf24);
@@ -15,8 +18,11 @@
     --wqf-incorrect: light-dark(#be123c, #fb7185);
     --wqf-incorrect-bg: light-dark(#ffe4e6, #4c0519);
     --wqf-radius-control: 0.4rem;
+    --wqf-radius-chip: 0.75rem;
     --wqf-radius-md: 1rem;
     --wqf-radius-lg: 1.5rem;
+    --wqf-radius-xl: 1.75rem;
+    --wqf-border-width-card: 1px;
   }
 
   [data-wqf-theme="vibrant"] .wqf-catalog-header,

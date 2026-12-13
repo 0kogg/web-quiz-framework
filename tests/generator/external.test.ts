@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   checkExternalResources,
@@ -85,7 +86,7 @@ describe("remote origins", () => {
     expect(diagnostics.map(({ code, file, line, path }) => ({ code, file, line, path }))).toEqual([
       {
         code: "E_EXTERNAL_RESOURCE",
-        file: "quizzes/a.md",
+        file: join("quizzes", "a.md"),
         line: undefined,
         path: "media:https://no.example/v.jpg",
       },

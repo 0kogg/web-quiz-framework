@@ -182,6 +182,8 @@ To allow remote files, list the sites in `quiz.config.json`:
 
 An entry is an origin (scheme, host, and port, no path), and only exact matches are allowed. `"externalResources": true` allows every site, and `wqf build --allow-external-resources` (or `wqf dev --allow-external-resources`) does the same for one build. Remote images get `referrerpolicy="no-referrer"` (the other site isn't told which page linked them) and `loading="lazy"`. With `offline` on, the build warns that remote files won't be available offline. `wqf validate` checks the schema only, so it doesn't report remote files. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
 
+Use `![Diagram of a loop](./assets/loop.png)` in a question prompt or in an option's Markdown text. Image-only answer options need descriptive alt text so learners can distinguish them with a screen reader. For a catalog card illustration, set the quiz-level `cover` object with `src` and `alt` in JSON or YAML frontmatter. Use `alt: ""` for a decorative cover.
+
 ### Question pools, variants & exam mode
 
 Questions can belong to a pool. Each attempt draws `settings.pools[<pool>]` of its members (default `1`), so retakes show different variants while non-pool questions always appear:
@@ -278,14 +280,15 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 | `quizzesDir` | `"./quizzes"` | Where quiz files live |
 | `outDir` | `"./dist"` | Build output (deleted and recreated on each build; must be empty or an earlier build's output) |
 | `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
-| `theme` | `"default"` | `default`, `minimal`, or `vibrant` |
+| `theme` | `"default"` | `default`, `minimal`, `vibrant`, or `legacy` |
+| `themeSeed` | — | Optional 6-digit hex color (`#RRGGBB`) generating a build-time Material Design 3 tonal palette for `default` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
 | `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 | `logo` | — | Image shown beside the catalog title (path relative to the config file) |
 | `footerText` | framework attribution | Custom footer sentence as plain text (HTML is escaped; replaces the default "Built with…") |
 | `footerLink` | `true` | Link the default attribution to the framework repository |
-| `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; `href` must be http(s), mailto, or relative) |
+| `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; relative paths resolve from the site catalog on every page) |
 | `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
 | `locale` | `"en"` | BCP-47 tag for `<html lang>`, the text direction, and the UI language (bundled: `en`, `es`, `fr`, `de`, `ar`; see §8.1) |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
@@ -298,7 +301,7 @@ Paths are resolved relative to the config file, so `wqf build -c examples/quiz.c
 
 ## 8. Theming
 
-Built-in presets: **default** (sharp, high-contrast), **minimal** (flat editorial), **vibrant** (rounded, saturated). Set the site theme in the config or override it per quiz with `settings.theme` (`"default"` inherits the site theme).
+Built-in presets: **default** (Material Design 3 Expressive: tonal surfaces, pill action buttons, structured 12px–20px containers, expressive shape contrast), **minimal** (flat editorial), **vibrant** (rounded, saturated), and **legacy** (the original sharp, 2px-bordered academic theme). Set `themeSeed` (for example `"#6750A4"`) to generate a custom light/dark Material Design 3 tonal palette at build time with zero client JavaScript. Set the site theme in the config or override it per quiz with `settings.theme` (`"default"` inherits the site theme) and `settings.themeSeed`.
 
 Custom CSS wins without `!important` because it is appended to the last cascade layer:
 
@@ -361,7 +364,7 @@ Right-to-left languages (Arabic, Hebrew, Persian, Urdu, and others) get `dir="rt
 | `style` | `"normal"` | `normal` or `italic` |
 | `unicodeRange` | — | Characters the file covers, e.g. `"U+0600-06FF"` for an Arabic-only file |
 
-The build copies each file to `assets/fonts/` with a content hash in its name, writes the `@font-face` rules (with `font-display: swap`), and preloads the first `sans` and `heading` file. Each family falls back to the system fonts, so a missing character (or a font that fails to load) still shows text. Leave out `files` to use a font installed on the reader's device: `"heading": { "family": "Georgia" }`. Headings use the body font unless `heading` is set. The fonts come before `customCss`, which can still change the `--wqf-font-*` tokens. Fonts are part of the site, so `offline` caches them too.
+The build copies each file to `assets/fonts/` with a content hash in its name, writes the `@font-face` rules (with `font-display: swap`), and preloads the first `sans` and `heading` file. Each family falls back to the system fonts, so a missing character (or a font that fails to load) still shows text. Leave out `files` to use a font installed on the reader's device: `"heading": { "family": "Georgia" }`. Set `heading` to replace the theme's heading font. The fonts come before `customCss`, which can still change the `--wqf-font-*` tokens. Fonts are part of the site, so `offline` caches them too.
 
 Check a font's licence allows self-hosting (open fonts such as those on [Fontsource](https://fontsource.org/) do). The family name only accepts letters, digits, spaces, `_`, `.`, and `-`.
 

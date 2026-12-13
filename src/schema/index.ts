@@ -4,6 +4,7 @@ export {
   FONT_ROLES,
   FontFileSchema,
   FontSchema,
+  HEX_COLOR_PATTERN,
   parseSiteConfig,
   SiteConfigSchema,
   THEME_NAMES,

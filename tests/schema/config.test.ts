@@ -130,6 +130,16 @@ describe("SiteConfigSchema", () => {
     expect(() => parseSiteConfig({ theme: "neon" })).toThrow();
   });
 
+  it("accepts the legacy theme preset", () => {
+    expect(parseSiteConfig({ theme: "legacy" }).theme).toBe("legacy");
+  });
+
+  it("accepts and validates themeSeed hex colors", () => {
+    expect(parseSiteConfig({ themeSeed: "#6750A4" }).themeSeed).toBe("#6750A4");
+    expect(() => parseSiteConfig({ themeSeed: "#fff" })).toThrow();
+    expect(() => parseSiteConfig({ themeSeed: "blue" })).toThrow();
+  });
+
   it("rejects an unknown color scheme", () => {
     expect(() => parseSiteConfig({ colorScheme: "sepia" })).toThrow();
   });

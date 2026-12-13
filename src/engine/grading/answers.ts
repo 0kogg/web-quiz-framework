@@ -68,3 +68,27 @@ export function isAnswer(value: unknown): value is Answer {
   const validate = ANSWER_VALIDATORS[type as QuestionType];
   return validate(value);
 }
+
+/** Whether a draft contains a response, even if it earns no credit. */
+export function hasResponse(answer: Answer | undefined): boolean {
+  switch (answer?.type) {
+    case "single-choice":
+    case "terminal-output":
+      return answer.selectedOptionId !== null;
+    case "true-false":
+      return answer.selectedBoolean !== null;
+    case "multi-select":
+      return answer.selectedOptionIds.length > 0;
+    case "short-answer":
+    case "long-answer":
+      return answer.text.trim() !== "";
+    case "ordering":
+      return answer.order.length > 0;
+    case "matching":
+      return Object.keys(answer.matches).length > 0;
+    case "cloze":
+      return Object.values(answer.responses).some((value) => value.trim() !== "");
+    default:
+      return false;
+  }
+}

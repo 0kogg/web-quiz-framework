@@ -384,6 +384,15 @@ export async function compileQuiz(
   const warnedLanguages = new Set<string>();
   const languages = collectCodeLanguages(quiz).filter(isKnownLanguage);
   const shikiLangs = [...languages, "text"] as NonNullable<RehypeShikiOptions["langs"]>;
+  const mediaOptions = {
+    quizSlug,
+    sourceDir: options.sourceDir,
+    assetRoot: options.assetRoot ?? options.sourceDir,
+    mediaUrlBase: options.mediaUrlBase ?? `../../assets/media/${quizSlug}/`,
+    assets,
+    issues,
+    external,
+  };
 
   const processor = unified()
     .use(remarkParse)
@@ -410,15 +419,7 @@ export async function compileQuiz(
         }
       },
     })
-    .use(rehypeMediaAssets, {
-      quizSlug,
-      sourceDir: options.sourceDir,
-      assetRoot: options.assetRoot ?? options.sourceDir,
-      mediaUrlBase: options.mediaUrlBase ?? `../../assets/media/${quizSlug}/`,
-      assets,
-      issues,
-      external,
-    })
+    .use(rehypeMediaAssets, mediaOptions)
     .use(rehypeTableScroll)
     .use(rehypeSanitize, wqfSanitizeSchema)
     .use(rehypeStringify);
@@ -436,6 +437,26 @@ export async function compileQuiz(
     questions.push(await compileQuestion(question, compiler, issues));
   }
 
+  let cover: CompiledQuiz["cover"];
+  if (quiz.cover !== undefined) {
+    const tree = await unified()
+      .use(rehypeMediaAssets, { ...mediaOptions, mediaUrlBase: `assets/media/${quizSlug}/` })
+      .use(rehypeSanitize, wqfSanitizeSchema)
+      .run({
+        type: "root",
+        children: [
+          { type: "element", tagName: "img", properties: { ...quiz.cover }, children: [] },
+        ],
+      });
+    const image = tree.children[0];
+    const src = image?.type === "element" ? image.properties["src"] : undefined;
+    if (typeof src === "string" && src !== "") {
+      cover = { src, alt: quiz.cover.alt };
+    } else {
+      issues.push({ code: "E_MEDIA_URL", message: "Invalid catalog image URL", path: "cover.src" });
+    }
+  }
+
   return {
     quiz: {
       schemaVersion: quiz.schemaVersion,
@@ -443,6 +464,7 @@ export async function compileQuiz(
       slug: quizSlug,
       title: quiz.title,
       description: quiz.description,
+      cover,
       intro: await compiler.optionalHtml(quiz.intro),
       category: quiz.category,
       difficulty: quiz.difficulty,

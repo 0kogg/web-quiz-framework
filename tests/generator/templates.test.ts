@@ -75,6 +75,14 @@ describe("footer", () => {
     expect(html).toContain("<svg");
   });
 
+  it("resolves locale links against the catalog base path on a project site", () => {
+    const html = renderFooter({
+      basePath: "/web-quiz-framework/ar/",
+      footerLinks: [{ label: "Français", href: "../fr/index.html" }],
+    });
+    expect(html).toContain('href="/web-quiz-framework/fr/index.html"');
+  });
+
   it("escapes footer text and rejects script links", () => {
     const html = renderFooter({ footerText: "<img src=x onerror=alert(1)> & co" });
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt; &amp; co");
@@ -87,5 +95,14 @@ describe("footer", () => {
         true,
       );
     }
+  });
+
+  it("embeds build-time M3 seed CSS and theme-color meta when themeSeed is configured on default theme", () => {
+    const html = renderFooter({ theme: "default", themeSeed: "#6750A4" });
+    expect(html).toContain(
+      '<style id="wqf-seed-theme">@layer wqf-theme{[data-wqf-theme="default"]',
+    );
+    expect(html).toContain('<meta name="theme-color" media="(prefers-color-scheme: light)"');
+    expect(renderFooter({ theme: "legacy", themeSeed: "#6750A4" })).not.toContain("wqf-seed-theme");
   });
 });

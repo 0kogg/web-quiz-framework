@@ -33,6 +33,13 @@
     max-width: var(--wqf-width-page);
     margin: 0 auto;
     padding: 0 var(--wqf-page-padding) var(--wqf-space-7);
+    accent-color: var(--wqf-accent);
+    caret-color: var(--wqf-accent);
+  }
+
+  .wqf-root ::selection {
+    background: var(--wqf-tonal-bg);
+    color: var(--wqf-tonal-fg);
   }
 
   .wqf-root :is(h1, h2, h3, h4, h5, h6) {
@@ -45,6 +52,7 @@
   .wqf-root h4 {
     line-height: 1.25;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   :focus-visible {
@@ -73,10 +81,11 @@
     top: var(--wqf-space-2);
     inset-inline-start: var(--wqf-space-2);
     z-index: 100;
-    padding: var(--wqf-space-2) var(--wqf-space-4);
+    padding: var(--wqf-space-2) var(--wqf-space-5);
     background: var(--wqf-accent);
     color: var(--wqf-accent-contrast);
-    border-radius: var(--wqf-radius-md);
+    border-radius: var(--wqf-radius-button);
+    box-shadow: var(--wqf-shadow-md);
     font-weight: 600;
     text-decoration: none;
     transform: translateY(-200%);
@@ -96,9 +105,9 @@
 
   .wqf-icon {
     flex: none;
-    width: 1.1em;
-    height: 1.1em;
-    vertical-align: -0.18em;
+    width: 1.125em;
+    height: 1.125em;
+    vertical-align: -0.2em;
   }
 
   /* Code, shortcuts, and math read left to right even on right-to-left pages. */
@@ -128,17 +137,15 @@
     padding: var(--wqf-card-padding);
   }
 
-  /* Small uppercase label above a section or field. */
+  /* Sentence-case section or field label. */
   .wqf-eyebrow {
     margin: 0 0 var(--wqf-space-1);
     font-size: var(--wqf-text-xs);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--wqf-text-muted);
   }
 
-  /* Text field, textarea, and select. */
+  /* M3 Outlined text field, textarea, and select aligned on 4px grid. */
   .wqf-field,
   .wqf-text-input,
   .wqf-textarea,
@@ -151,6 +158,9 @@
     background: var(--wqf-surface);
     border: 1px solid var(--wqf-border-control);
     border-radius: var(--wqf-radius-md);
+    transition:
+      border-color var(--wqf-duration) var(--wqf-ease-standard),
+      box-shadow var(--wqf-duration) var(--wqf-ease-standard);
   }
 
   .wqf-field:focus-visible,
@@ -296,7 +306,7 @@
     max-width: 100%;
     overflow-x: auto;
     margin: 0 0 0.75em;
-    padding: 0.85rem 1rem;
+    padding: var(--wqf-space-4);
     border-radius: var(--wqf-radius-md);
     border: 1px solid var(--wqf-border);
     font-size: var(--wqf-text-sm);
@@ -312,22 +322,27 @@
   .wqf-code-toolbar {
     display: flex;
     justify-content: flex-end;
-    padding: 0.15rem 0.35rem;
-    background: var(--wqf-surface-muted);
+    padding: var(--wqf-space-1) var(--wqf-space-2);
+    background: var(--wqf-surface-container);
     border: 1px solid var(--wqf-border);
     border-bottom: 0;
     border-radius: var(--wqf-radius-md) var(--wqf-radius-md) 0 0;
   }
 
   .wqf-copy-button {
+    min-width: 4rem;
     border: 0;
-    background: none;
+    background: var(--wqf-surface);
     color: var(--wqf-text-muted);
-    border-radius: var(--wqf-radius-control);
+    border-radius: var(--wqf-radius-pill);
     font-size: var(--wqf-text-xs);
-    font-weight: 600;
-    padding: 0.1rem 0.5rem;
+    font-weight: 500;
+    padding: var(--wqf-space-1) var(--wqf-space-3);
+    text-align: center;
     cursor: pointer;
+    transition:
+      background-color var(--wqf-duration) var(--wqf-ease-standard),
+      color var(--wqf-duration) var(--wqf-ease-standard);
   }
 
   .wqf-rich code {
@@ -489,7 +504,8 @@
     }
 
     .wqf-copy-button:hover {
-      color: var(--wqf-accent);
+      background: var(--wqf-tonal-bg);
+      color: var(--wqf-tonal-fg);
     }
   }
 }

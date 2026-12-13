@@ -273,7 +273,8 @@ web-quiz-framework/
 │   │       └── themes/
 │   │           ├── default.css
 │   │           ├── minimal.css
-│   │           └── vibrant.css
+│   │           ├── vibrant.css
+│   │           └── legacy.css
 │   └── generator/
 │       ├── index.ts
 │       ├── build.ts             # Orchestrates the steps below
@@ -286,6 +287,7 @@ web-quiz-framework/
 │       ├── service-worker.ts
 │       ├── paths.ts
 │       ├── dev.ts
+│       ├── m3-seed.ts           # Build-time Material Design 3 seed palette generator
 │       ├── templates.ts
 │       ├── export.ts
 │       └── qti.ts

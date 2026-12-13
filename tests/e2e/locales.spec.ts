@@ -1,11 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+test("locale links resolve from quiz pages and between locale catalogs", async ({ page }) => {
+  await page.goto("/quizzes/showcase-json/index.html");
+  await page.getByRole("link", { name: "Français", exact: true }).click();
+  await expect(page).toHaveURL(/\/fr\/index\.html$/);
+  await page.goto("/fr/quizzes/showcase-json/index.html");
+  await page.getByRole("link", { name: "العربية", exact: true }).click();
+  await expect(page).toHaveURL(/\/ar\/index\.html$/);
+  await page.goto("/ar/quizzes/showcase-json/index.html");
+  await page.getByRole("link", { name: "English demo" }).click();
+  await expect(page).toHaveURL(new URL("/index.html", page.url()).href);
+});
+
 test("the Arabic demo is translated and right to left", async ({ page }) => {
   await page.goto("/ar/index.html");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await expect(page.getByPlaceholder("ابحث بالعنوان أو الوصف أو الوسم")).toBeVisible();
+  await expect(page.getByPlaceholder("ابحث بالعنوان…")).toBeVisible();
   await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
   // The layout mirrors: the search field sits to the right of the filters.
   const search = await page.getByRole("searchbox").boundingBox();

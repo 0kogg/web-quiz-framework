@@ -130,6 +130,7 @@ describe("compileQuiz", () => {
     const quiz = quizWithPrompt(
       '![alt](./image.png)\n\n<audio controls src="./image.png"></audio>',
     );
+    quiz.cover = { src: "./image.png", alt: "Catalog illustration" };
     const first = await compileQuiz(quiz, { sourceDir: dir });
     const html = first.quiz.questions[0]?.prompt ?? "";
 
@@ -137,6 +138,7 @@ describe("compileQuiz", () => {
     expect(first.assets).toHaveLength(1);
     const asset = first.assets[0];
     expect(asset?.sourcePath).toBe(join(dir, "image.png"));
+    expect(first.quiz.cover).toEqual({ src: asset?.targetPath, alt: "Catalog illustration" });
     expect(asset?.targetPath).toMatch(/^assets\/media\/content-quiz\/[0-9a-f]{8}-image\.png$/);
     expect(html).toContain(`src="../../assets/media/content-quiz/`);
     expect(html.match(/src="\.\/image\.png"/)).toBeNull();

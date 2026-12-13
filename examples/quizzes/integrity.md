@@ -34,6 +34,10 @@ Your results screen shows the integrity log. It is a deterrent, not security: th
 
 What does the "M" in **HTML** stand for?
 
+```html
+<h1>Welcome</h1>
+```
+
 :::options
 - [ ] Machine
 - [x] Markup

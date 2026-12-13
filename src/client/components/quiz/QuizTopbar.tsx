@@ -69,9 +69,13 @@ export function QuizTopbar({
         </a>
       )}
       {answering ? (
-        <h1 class="wqf-topbar__title">{quiz.title}</h1>
+        <h1 class="wqf-topbar__title" title={quiz.title}>
+          {quiz.title}
+        </h1>
       ) : (
-        <p class="wqf-topbar__title">{showTitle ? quiz.title : ""}</p>
+        <p class="wqf-topbar__title" title={showTitle ? quiz.title : undefined}>
+          {showTitle ? quiz.title : ""}
+        </p>
       )}
       {answering && (
         <button
@@ -80,6 +84,7 @@ export function QuizTopbar({
           class="wqf-icon-button wqf-icon-button--text wqf-topbar__questions"
           aria-expanded={panelOpen}
           aria-controls="wqf-question-panel"
+          aria-haspopup="dialog"
           aria-label={`${t("quiz.questions")}: ${panelLabel}`}
           onClick={onTogglePanel}
         >

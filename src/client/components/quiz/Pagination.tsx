@@ -35,11 +35,21 @@ export function Pagination({
         {t("quiz.previous")}
       </button>
       {isLast ? (
-        <button type="button" class={`wqf-button ${forward}`} onClick={onFinish}>
+        <button
+          key={`finish-${forward}`}
+          type="button"
+          class={`wqf-button ${forward}`}
+          onClick={onFinish}
+        >
           {t("quiz.finish")}
         </button>
       ) : (
-        <button type="button" class={`wqf-button ${forward}`} onClick={() => onNavigate(index + 1)}>
+        <button
+          key={`next-${forward}`}
+          type="button"
+          class={`wqf-button ${forward}`}
+          onClick={() => onNavigate(index + 1)}
+        >
           {t("quiz.next")}
           <Icon name="arrow-right" />
         </button>

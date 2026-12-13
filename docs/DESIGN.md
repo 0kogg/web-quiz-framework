@@ -140,33 +140,36 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 - `wqf-tokens` (`tokens.css`): every `--wqf-*` custom property, each color defined once with `light-dark()`. `color-scheme` (set in `wqf-base` from `data-wqf-color-scheme`) picks the side, so `auto` follows the system and `light`/`dark` force a scheme.
 - `wqf-base` (`base.css`): typography, page container, cards, form fields, focus rings, the skip link, the `data-wqf-status` mechanism, and rich content.
 - `wqf-components` (`components/*.css`): `controls` (buttons, inputs, badges, tags, dialogs), `shell` (top bar, workspace, question panel, pagination, finish bar, intro), `question`, `results`, `catalog`, `flashcards`, and `player`.
-- `wqf-theme` (`themes/*.css`): Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`).
+- `wqf-theme` (`themes/*.css`): Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`, `[data-wqf-theme="legacy"]`).
 - `wqf-overrides`: Site-level `customCss` from `quiz.config.json`, then any per-quiz `customCss` (each a path or an ordered array of paths), concatenated inside `@layer wqf-overrides`.
 
 ### 3.2 Core Design Tokens (`--wqf-*`)
 
 | Category | Token | Default Light Value | Purpose |
 | --- | --- | --- | --- |
-| Surface | `--wqf-bg` | `#f8fafc` | Page background |
+| Surface | `--wqf-bg` | `#eef3fb` | Tonal page canvas |
 | Surface | `--wqf-surface` | `#ffffff` | Card / question container background |
-| Surface | `--wqf-surface-muted` | `#f1f5f9` | Secondary panels, hints, explanation boxes |
-| Border | `--wqf-border` | `#cbd5e1` | Decorative card borders and dividers |
-| Border | `--wqf-border-control` | `#64748b` | Outlines of interactive controls (≥ 3:1) |
-| Text | `--wqf-text` | `#0f172a` | Primary body text |
-| Text | `--wqf-text-muted` | `#475569` | Secondary labels, metadata |
-| Brand | `--wqf-accent` | `#2563eb` | Primary buttons, active borders, focus ring |
+| Surface | `--wqf-surface-container` | `#e6ecf7` | Connected option tiles, code toolbar, and navigator chips |
+| Surface | `--wqf-surface-muted` | `#dce3f1` | Hover wells, answer keys, and explanation containers |
+| Border | `--wqf-border` | `#cbd2df` | Dividers and subtle component borders |
+| Border | `--wqf-border-control` | `#6e7582` | Outlines of interactive controls (≥ 3:1) |
+| Text | `--wqf-text` | `#1a1c1e` | Primary body text |
+| Text | `--wqf-text-muted` | `#44474f` | Secondary labels, metadata |
+| Brand | `--wqf-accent` | `#0b57d0` | Primary buttons, active borders, focus ring |
 | Brand | `--wqf-accent-contrast` | `#ffffff` | Text on accent buttons |
-| Brand | `--wqf-accent-tint` / `--wqf-accent-tint-strong` | 8% / 16% accent over surface | Hover and selected surfaces |
-| Feedback | `--wqf-correct` | `#15803d` | Correct border/text |
-| Feedback | `--wqf-correct-bg` | `#dcfce7` | Correct surface tint |
-| Feedback | `--wqf-partial` | `#b45309` | Partial credit border/text |
-| Feedback | `--wqf-partial-bg` | `#fef3c7` | Partial credit surface tint |
-| Feedback | `--wqf-incorrect` | `#b91c1c` | Incorrect border/text |
-| Feedback | `--wqf-incorrect-bg` | `#fee2e2` | Incorrect surface tint |
-| Terminal | `--wqf-terminal-bg` / `-fg` / `-prompt` | `#0f172a` / `#e2e8f0` / `#4ade80` | Terminal transcript (same in both schemes) |
-| Typography | `--wqf-font-sans` | `system-ui, -apple-system, sans-serif` | UI & prompt font |
-| Typography | `--wqf-font-heading` | `var(--wqf-font-sans)` | Headings (`h1`–`h6` in the app) |
-| Typography | `--wqf-font-mono` | `ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
+| Brand | `--wqf-tonal-bg` / `--wqf-tonal-fg` | `#d3e3fd` / `#041e49` | M3 tonal secondary buttons, selected option containers, and answered navigator tiles |
+| Tertiary | `--wqf-tertiary-bg` / `--wqf-tertiary-fg` | `#cce8e7` / `#002020` | Complementary M3 tonal pair |
+| Brand | `--wqf-accent-tint` / `--wqf-accent-tint-strong` | 8% / 14% accent over surface | Hover and active state layers |
+| Feedback | `--wqf-correct` | `#146c2e` | Correct border/text |
+| Feedback | `--wqf-correct-bg` | `#c4eed0` | Correct surface tint |
+| Feedback | `--wqf-partial` | `#945700` | Partial credit border/text |
+| Feedback | `--wqf-partial-bg` | `#ffefd4` | Partial credit surface tint |
+| Feedback | `--wqf-incorrect` | `#b3261e` | Incorrect border/text |
+| Feedback | `--wqf-incorrect-bg` | `#f9dedc` | Incorrect surface tint |
+| Terminal | `--wqf-terminal-bg` / `-fg` / `-prompt` | `#131314` / `#e3e3e3` / `#6dd58c` | Terminal transcript (same in both schemes) |
+| Typography | `--wqf-font-sans` | `"Google Sans", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif` | UI & prompt font |
+| Typography | `--wqf-font-heading` | `var(--wqf-font-brand)` | Heading font and site font override |
+| Typography | `--wqf-font-mono` | `"Roboto Mono", ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
 | Typography | `--wqf-text-xs` … `--wqf-text-3xl` | `0.75rem` … `2.25rem` | Type scale (xs, sm, base, lg, xl, 2xl, 3xl) |
 | Spacing | `--wqf-space-1` … `--wqf-space-8` | `0.25rem` … `3rem` | Spacing scale |
 | Layout | `--wqf-width-page` | `72rem` | Page width (catalog, top bar, workspace) |
@@ -174,24 +177,27 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 | Layout | `--wqf-page-padding` | `clamp(0.75rem, 4vw, 1.5rem)` | Page side padding |
 | Layout | `--wqf-card-padding` | `clamp(1rem, 3vw, 1.5rem)` | Card padding |
 | Layout | `--wqf-topbar-height` | `3.5rem` | Top bar height (sticky offsets) |
-| Shape | `--wqf-radius-control` | `0.3rem` | Buttons, inputs, checkboxes |
-| Shape | `--wqf-radius-md` | `0.5rem` | Option cards |
-| Shape | `--wqf-radius-lg` | `0.75rem` | Main cards |
-| Shape | `--wqf-radius-pill` | `999px` | Badges and tag chips |
-| Shape | `--wqf-border-width-card` | `1px` | Card border width |
-| Elevation | `--wqf-shadow-sm` | `0 1px 2px rgb(15 23 42 / 0.06)` | Subtle card elevation |
-| Elevation | `--wqf-shadow-lg` | `0 20px 60px rgb(15 23 42 / 0.35)` | Dialogs and bottom sheets |
+| Shape | `--wqf-radius-control` | `0.125rem` | Checkboxes (`2px` M3 container), inline code, cloze tops |
+| Shape | `--wqf-radius-chip` | `0.5rem` | Compact chips (`8px`) |
+| Shape | `--wqf-radius-md` | `0.75rem` | Fields and navigator tiles (`12px`) |
+| Shape | `--wqf-radius-lg` | `1.25rem` | M3 Expressive cards and sidebars (`20px`) |
+| Shape | `--wqf-radius-xl` | `1.75rem` | Intro, results summary, dialogs, and bottom sheets (`28px`) |
+| Shape | `--wqf-radius-button` | `9999px` | Pill action buttons |
+| Shape | `--wqf-radius-pill` | `9999px` | Badges, progress tracks, search pills |
+| Shape | `--wqf-border-width-card` | `1px` (`0px` in `default`) | Card border width |
+| Elevation & Motion | `--wqf-shadow-sm` / `-md` / `-lg`, `--wqf-ease-standard` / `--wqf-ease-spatial-fast` / `--wqf-ease-expressive`, `--wqf-duration` | M3 elevation levels 1–3; `150ms` M3 Expressive Effects & Spatial curves | Borderless card elevation, subtle transitions, and dialogs |
 
 Dark values live in the same declarations (the second `light-dark()` argument); see `src/client/styles/tokens.css`.
 
 ### 3.3 Built-In Theme Presets
 Every preset supports both **light** and **dark** modes:
-1. **`default`**: Sharp-cornered, high-contrast academic cards with 2px borders and crisp blue accents. Option hover is a light accent tint; a selected option gets a stronger tint plus an accent edge, so hover never looks like selection.
+1. **`default`**: Material Design 3 Expressive — borderless elevated cards on a cool tonal canvas, Google Blue accents (or build-time `themeSeed`), pill buttons with tonal press feedback, connected option groups with stable corners and emphasized selected text, a linear progress track, `48px` coarse touch targets, and M3 Expressive Spatial vs. Effects motion physics.
 2. **`minimal`**: Editorial typography, zero shadows, flat hairline borders, generous whitespace, monochrome accents, and a real muted surface for hints and answer keys.
 3. **`vibrant`**: Rounded geometry, pink/purple accents and control borders, gradient catalog header and results summary, and lively option states.
+4. **`legacy`**: Preserves the original sharp-cornered, high-contrast academic design with 2px card borders, flat shadows, Slate/Blue accents, and a 4px left accent edge on selected options.
 
 ### 3.4 Customizing via `quiz.config.json`
-Site authors can configure global theme defaults and inject custom stylesheets (`customCss` accepts one path or an ordered array). A quiz can override the site with `settings.theme` (where `"default"` inherits the site theme) and `settings.colorScheme`:
+Site authors can configure global theme defaults, a dynamic Material Design 3 seed color (`themeSeed`, e.g. `"#6750A4"`), and custom stylesheets (`customCss` accepts one path or an ordered array). When `theme` is `"default"`, `themeSeed` generates a full light/dark M3 tonal palette at build time with zero client runtime cost. A quiz can override the site with `settings.theme` (where `"default"` inherits the site theme), `settings.themeSeed`, and `settings.colorScheme`:
 
 ```json
 {
@@ -199,6 +205,7 @@ Site authors can configure global theme defaults and inject custom stylesheets (
   "quizzesDir": "./quizzes",
   "outDir": "./dist",
   "theme": "default",
+  "themeSeed": "#6750A4",
   "colorScheme": "auto",
   "customCss": "./styles/brand.css"
 }

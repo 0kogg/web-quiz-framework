@@ -1,46 +1,57 @@
 @layer wqf-tokens {
   /*
+   * Material Design 3 (M3) baseline design tokens.
    * Every color is defined once with light-dark(): the active scheme comes from
    * `color-scheme` (set from data-wqf-color-scheme in wqf-base), so "auto"
    * follows the system and "light"/"dark" force a scheme.
    */
   :root {
-    /* Surfaces */
-    --wqf-bg: light-dark(#f8fafc, #0b1120);
-    --wqf-surface: light-dark(#ffffff, #111827);
-    --wqf-surface-muted: light-dark(#f1f5f9, #1e293b);
+    /* M3 Tonal Surfaces */
+    --wqf-bg: light-dark(#eef3fb, #101319);
+    --wqf-surface: light-dark(#ffffff, #1b1f27);
+    --wqf-surface-container: light-dark(#e6ecf7, #232833);
+    --wqf-surface-muted: light-dark(#dce3f1, #2c3240);
 
-    /* Borders: decorative dividers vs. the outline of interactive controls (≥ 3:1). */
-    --wqf-border: light-dark(#cbd5e1, #334155);
-    --wqf-border-control: light-dark(#64748b, #94a3b8);
+    /* M3 Outlines: decorative outline-variant vs. control outline (≥ 3:1). */
+    --wqf-border: light-dark(#cbd2df, #373e4c);
+    --wqf-border-control: light-dark(#6e7582, #8e96a6);
 
-    /* Text */
-    --wqf-text: light-dark(#0f172a, #e2e8f0);
-    --wqf-text-muted: light-dark(#475569, #94a3b8);
+    /* M3 Text Roles */
+    --wqf-text: light-dark(#1a1c1e, #e3e6ed);
+    --wqf-text-muted: light-dark(#44474f, #bfc6d4);
 
-    /* Brand */
-    --wqf-accent: light-dark(#2563eb, #60a5fa);
-    --wqf-accent-contrast: light-dark(#ffffff, #0b1120);
+    /* M3 Primary, Tonal, & Complementary Tertiary Roles */
+    --wqf-accent: light-dark(#0b57d0, #a8c7fa);
+    --wqf-accent-contrast: light-dark(#ffffff, #062e6f);
+    --wqf-tonal-bg: light-dark(#d3e3fd, #0842a0);
+    --wqf-tonal-fg: light-dark(#041e49, #d3e3fd);
+    --wqf-tertiary-bg: light-dark(#cce8e7, #174647);
+    --wqf-tertiary-fg: light-dark(#002020, #cce8e7);
     --wqf-accent-tint: color-mix(in srgb, var(--wqf-accent) 8%, var(--wqf-surface));
-    --wqf-accent-tint-strong: color-mix(in srgb, var(--wqf-accent) 16%, var(--wqf-surface));
+    --wqf-accent-tint-strong: color-mix(in srgb, var(--wqf-accent) 14%, var(--wqf-surface));
 
-    /* Feedback */
-    --wqf-correct: light-dark(#15803d, #4ade80);
-    --wqf-correct-bg: light-dark(#dcfce7, #052e16);
-    --wqf-partial: light-dark(#b45309, #fbbf24);
-    --wqf-partial-bg: light-dark(#fef3c7, #451a03);
-    --wqf-incorrect: light-dark(#b91c1c, #f87171);
-    --wqf-incorrect-bg: light-dark(#fee2e2, #450a0a);
+    /* Feedback Roles */
+    --wqf-correct: light-dark(#146c2e, #6dd58c);
+    --wqf-correct-bg: light-dark(#c4eed0, #0f5223);
+    --wqf-partial: light-dark(#945700, #fbbc04);
+    --wqf-partial-bg: light-dark(#ffefd4, #4a3200);
+    --wqf-incorrect: light-dark(#b3261e, #f2b8b5);
+    --wqf-incorrect-bg: light-dark(#f9dedc, #8c1d18);
 
     /* Terminal transcript (terminal-output questions) */
-    --wqf-terminal-bg: #0f172a;
-    --wqf-terminal-fg: #e2e8f0;
-    --wqf-terminal-prompt: #4ade80;
+    --wqf-terminal-bg: #131314;
+    --wqf-terminal-fg: #e3e3e3;
+    --wqf-terminal-prompt: #6dd58c;
 
-    /* Typography */
-    --wqf-font-sans: system-ui, -apple-system, sans-serif;
-    --wqf-font-heading: var(--wqf-font-sans);
-    --wqf-font-mono: ui-monospace, SFMono-Regular, monospace;
+    /* Typography (M3 Brand + Plain variable faces with system fallbacks) */
+    --wqf-font-brand:
+      "Google Sans Flex Variable", "Google Sans Flex", "Google Sans", "Roboto Flex Variable",
+      "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wqf-font-sans:
+      "Roboto Flex Variable", "Roboto", "Google Sans Flex Variable", "Google Sans", system-ui,
+      -apple-system, "Segoe UI", sans-serif;
+    --wqf-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, monospace;
+    --wqf-font-heading: var(--wqf-font-brand);
     --wqf-text-xs: 0.75rem;
     --wqf-text-sm: 0.875rem;
     --wqf-text-base: 1rem;
@@ -66,15 +77,23 @@
     --wqf-card-padding: clamp(1rem, 3vw, 1.5rem);
     --wqf-topbar-height: 3.5rem;
 
-    /* Shape */
-    --wqf-radius-control: 0.3rem;
-    --wqf-radius-md: 0.5rem;
-    --wqf-radius-lg: 0.75rem;
-    --wqf-radius-pill: 999px;
+    /* M3 Expressive Shape Scale (2px / 8px / 12px / 20px / 28px / full) */
+    --wqf-radius-control: 0.125rem;
+    --wqf-radius-chip: 0.5rem;
+    --wqf-radius-md: 0.75rem;
+    --wqf-radius-lg: 1.25rem;
+    --wqf-radius-xl: 1.75rem;
+    --wqf-radius-button: 9999px;
+    --wqf-radius-pill: 9999px;
     --wqf-border-width-card: 1px;
 
-    /* Elevation */
-    --wqf-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
-    --wqf-shadow-lg: 0 20px 60px rgb(15 23 42 / 0.35);
+    /* M3 Elevation & Expressive Motion Physics (Effects = 1.0 damping, Spatial = gentle overshoot) */
+    --wqf-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 3px 10px 1px rgb(15 23 42 / 0.04);
+    --wqf-shadow-md: 0 2px 6px 2px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.1);
+    --wqf-shadow-lg: 0 8px 24px 4px rgb(15 23 42 / 0.14), 0 4px 8px rgb(15 23 42 / 0.1);
+    --wqf-ease-standard: cubic-bezier(0.31, 0.94, 0.34, 1);
+    --wqf-ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+    --wqf-ease-expressive: cubic-bezier(0.38, 1.21, 0.22, 1);
+    --wqf-duration: 150ms;
   }
 }

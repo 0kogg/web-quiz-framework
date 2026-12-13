@@ -1,5 +1,7 @@
 import {
   fnv1a,
+  hasResponse,
+  isAnswer,
   restoreSessionFromJson,
   serializeSession,
   type AttemptSummary,
@@ -185,7 +187,8 @@ export function loadProgressSummary(
       status: data["status"] === "completed" ? "completed" : "in-progress",
       answered:
         typeof answers === "object" && answers !== null && !Array.isArray(answers)
-          ? Object.keys(answers).length
+          ? Object.values(answers).filter((answer) => isAnswer(answer) && hasResponse(answer))
+              .length
           : 0,
       checked: Array.isArray(checked) ? checked.length : 0,
       bestScore: parseAttempt(data["bestScore"]),

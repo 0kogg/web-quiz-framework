@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COLOR_SCHEMES, StylesheetPathsSchema, THEME_NAMES } from "./config";
+import { COLOR_SCHEMES, HEX_COLOR_PATTERN, StylesheetPathsSchema, THEME_NAMES } from "./config";
 import {
   DIFFICULTIES,
   FEEDBACK_MODES,
@@ -53,6 +53,11 @@ export const QuizSettingsSchema = z
     allowRetry: z.boolean().default(true),
     layout: z.enum(LAYOUTS).default("paginated"),
     theme: z.enum(THEME_NAMES).default("default"),
+    /** Optional per-quiz 6-digit hex seed color (`#RRGGBB`) for Material Design 3 tokens. */
+    themeSeed: z
+      .string()
+      .regex(HEX_COLOR_PATTERN, "themeSeed must be a 6-digit hex color like #6750A4")
+      .optional(),
     /** Overrides the site color scheme for this quiz. */
     colorScheme: z.enum(COLOR_SCHEMES).optional(),
     /** Whole-quiz countdown in seconds (exam mode). */
@@ -83,6 +88,10 @@ export const QuizDocumentSchema = z
       .optional(),
     title: z.string().min(1, "Quiz title must not be empty"),
     description: z.string().default(""),
+    cover: z
+      .object({ src: z.string().trim().min(1), alt: z.string() })
+      .strict()
+      .optional(),
     intro: z.string().min(1).optional(),
     /** Extra stylesheet(s) for this quiz only (paths relative to the quiz file). */
     customCss: StylesheetPathsSchema.optional(),

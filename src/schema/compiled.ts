@@ -1,5 +1,5 @@
 import type { Keyword, QuestionType } from "./questions";
-import type { Difficulty, QuizSettings } from "./quiz";
+import type { Difficulty, QuizDocument, QuizSettings } from "./quiz";
 
 /** Types for the compiled client payload (`CompiledQuiz`). */
 
@@ -134,6 +134,8 @@ export interface CompiledQuiz {
   slug: string;
   title: string;
   description: string;
+  /** Catalog image, with a URL resolved relative to the catalog. */
+  cover?: QuizDocument["cover"];
   intro?: string;
   category?: string;
   difficulty?: Difficulty;

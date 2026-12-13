@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { needsSelfReview, type SessionState } from "../../engine";
+import { hasResponse, needsSelfReview, type SessionState } from "../../engine";
 import type { CompiledQuestion, CompiledQuiz, FeedbackMode } from "../../schema";
 import type { QuizEvent } from "../events";
 import type { QuizGrader } from "../grader";
@@ -26,7 +26,7 @@ type Stage = "intro" | "answering" | "self-review" | "results" | "flashcards";
 
 function hasAttemptProgress(session: SessionState): boolean {
   return (
-    Object.keys(session.answers).length > 0 ||
+    Object.values(session.answers).some(hasResponse) ||
     session.checkedQuestionIds.length > 0 ||
     session.currentQuestionIndex > 0 ||
     session.deadlineAt !== undefined
@@ -198,21 +198,8 @@ export function QuizApp({
     }
   }, [checkedCount]);
 
-  // Opening the question panel focuses the current question's button.
-  useLayoutEffect(() => {
-    if (!panelOpen) {
-      return;
-    }
-    const panel = rootRef.current?.querySelector<HTMLElement>(".wqf-sidebar--open");
-    (
-      panel?.querySelector<HTMLElement>(".wqf-navigator__item[aria-current]") ??
-      panel?.querySelector<HTMLElement>(".wqf-navigator__item")
-    )?.focus();
-  }, [panelOpen]);
-
   const closePanel = (): void => {
     setPanelOpen(false);
-    panelToggleRef.current?.focus();
   };
 
   const navigate = (index: number): void => {
@@ -220,7 +207,7 @@ export function QuizApp({
       const question = questions[index];
       if (question !== undefined) {
         const card = document.getElementById(`wqf-question-${question.id}`);
-        card?.scrollIntoView({ behavior: "smooth", block: "start" });
+        card?.scrollIntoView({ block: "start" });
         card?.querySelector<HTMLElement>(FIRST_CONTROL)?.focus({ preventScroll: true });
       }
       return;
@@ -229,11 +216,11 @@ export function QuizApp({
   };
 
   const unansweredIndexes = questions.flatMap((question, index) =>
-    answers[question.id] === undefined ? [index] : [],
+    hasResponse(answers[question.id]) ? [] : [index],
   );
   const uncheckedCount = immediate
     ? questions.filter(
-        (question) => answers[question.id] !== undefined && getResult(question.id) === undefined,
+        (question) => hasResponse(answers[question.id]) && getResult(question.id) === undefined,
       ).length
     : 0;
 
@@ -422,7 +409,7 @@ export function QuizApp({
           </main>
           <QuestionPanel
             questions={questions}
-            isAnswered={(questionId) => answers[questionId] !== undefined}
+            isAnswered={(questionId) => hasResponse(answers[questionId])}
             getResult={getResult}
             currentIndex={paginated ? session.currentQuestionIndex : undefined}
             open={panelOpen}
@@ -430,7 +417,11 @@ export function QuizApp({
             progressPercent={progressPercent}
             onNavigate={(index) => {
               setPanelOpen(false);
-              navigate(index);
+              if (panelOpen) {
+                requestAnimationFrame(() => navigate(index));
+              } else {
+                navigate(index);
+              }
             }}
             onClose={closePanel}
           />

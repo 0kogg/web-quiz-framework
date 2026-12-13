@@ -196,7 +196,10 @@ describe("Markdown <-> JSON parity", () => {
   });
 
   it("round-trips the all-types JSON fixture through Markdown", () => {
-    const jsonQuiz = parseJsonOrThrow(allTypesJson);
+    const jsonQuiz = {
+      ...parseJsonOrThrow(allTypesJson),
+      cover: { src: "./assets/cover.png", alt: "Catalog illustration" },
+    };
     const markdownQuiz = parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz));
     expect(markdownQuiz).toEqual(jsonQuiz);
   });

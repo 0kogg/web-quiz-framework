@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { splitCompiledQuiz } from "../engine";
 import { localeDirection } from "./locales";
+import { generateM3SeedTokens, renderSeedThemeCss } from "./m3-seed";
 import type { CompiledQuiz, SiteConfig } from "../schema";
 
 const FRAMEWORK_REPOSITORY = "https://github.com/XxsansxV/web-quiz-framework";
@@ -25,6 +26,7 @@ export interface CatalogQuizEntry {
   slug: string;
   title: string;
   description: string;
+  cover?: CompiledQuiz["cover"];
   category?: string;
   difficulty?: string;
   tags: string[];
@@ -105,6 +107,10 @@ interface DocumentOptions {
   locale: string;
   stylesheets: string[];
   fontPreloads?: readonly string[];
+  /** Inline `@layer wqf-theme` M3 seed palette CSS generated at build time. */
+  seedCss?: string;
+  /** Light/dark background colors used for `<meta name="theme-color">`. */
+  themeColor: { light: string; dark: string };
   faviconHref: string;
   meta: MetaTag[];
   body: string[];
@@ -124,6 +130,38 @@ function renderMetaTags(meta: MetaTag[]): string {
     .join("\n");
 }
 
+function resolveThemeColors(
+  theme: string,
+  themeSeed: string | undefined,
+): { light: string; dark: string } {
+  if (theme === "default" && themeSeed !== undefined) {
+    return generateM3SeedTokens(themeSeed)["--wqf-bg"];
+  }
+  if (theme === "vibrant") {
+    return { light: "#fdf4ff", dark: "#1a0b1e" };
+  }
+  if (theme === "minimal" || theme === "legacy") {
+    return { light: "#f8fafc", dark: "#0b1120" };
+  }
+  return { light: "#eef3fb", dark: "#101319" };
+}
+
+function renderThemeColorMeta(
+  colorScheme: string,
+  colors: { light: string; dark: string },
+): string {
+  if (colorScheme === "light") {
+    return `    <meta name="theme-color" content="${escapeHtml(colors.light)}" />`;
+  }
+  if (colorScheme === "dark") {
+    return `    <meta name="theme-color" content="${escapeHtml(colors.dark)}" />`;
+  }
+  return [
+    `    <meta name="theme-color" media="(prefers-color-scheme: light)" content="${escapeHtml(colors.light)}" />`,
+    `    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${escapeHtml(colors.dark)}" />`,
+  ].join("\n");
+}
+
 function renderDocument(options: DocumentOptions): string {
   // Font preloads need `crossorigin` even on the same origin, or the browser
   // downloads the file twice.
@@ -137,6 +175,11 @@ function renderDocument(options: DocumentOptions): string {
       (href) => `    <link rel="stylesheet" href="${escapeHtml(href)}" />`,
     ),
   ].join("\n");
+  const seedStyle =
+    options.seedCss === undefined
+      ? ""
+      : `\n    <style id="wqf-seed-theme">${options.seedCss}</style>`;
+  const themeColorMeta = renderThemeColorMeta(options.colorScheme, options.themeColor);
   const liveReload =
     options.liveReload === true ? `\n    <script type="module">${LIVE_RELOAD_SCRIPT}</script>` : "";
   const noscript =
@@ -155,9 +198,10 @@ function renderDocument(options: DocumentOptions): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(options.title)}</title>
     <meta name="description" content="${escapeHtml(options.description)}" />
+${themeColorMeta}
 ${renderMetaTags(options.meta)}
     <link rel="icon" href="${escapeHtml(options.faviconHref)}" />
-${stylesheets}
+${stylesheets}${seedStyle}
   </head>
   <body>
 ${skipLink}${noscript}    ${options.body.join("\n    ")}${liveReload}
@@ -199,10 +243,15 @@ function footer(site: SiteConfig): string {
       ? `Built with <a href="${FRAMEWORK_REPOSITORY}">web-quiz-framework</a> ${escapeHtml(PACKAGE_VERSION)}`
       : `Built with web-quiz-framework ${escapeHtml(PACKAGE_VERSION)}`);
   const links = site.footerLinks
-    .map(
-      (link) =>
-        `<a class="wqf-footer__link" href="${escapeHtml(link.href)}">${link.icon === undefined ? "" : (FOOTER_ICONS[link.icon] ?? "")}<span>${escapeHtml(link.label)}</span></a>`,
-    )
+    .map((link) => {
+      const catalogRelative = !/^(?:[a-z][a-z\d+.-]*:|\/|#|\?)/i.test(link.href);
+      const href = catalogRelative
+        ? new URL(link.href, `https://wqf.invalid${site.basePath}`).href.slice(
+            "https://wqf.invalid".length,
+          )
+        : link.href;
+      return `<a class="wqf-footer__link" href="${escapeHtml(href)}">${link.icon === undefined ? "" : (FOOTER_ICONS[link.icon] ?? "")}<span>${escapeHtml(link.label)}</span></a>`;
+    })
     .join("");
   return `<footer class="wqf-footer"><p class="wqf-footer__text">${attribution}</p>${
     links === "" ? "" : `<nav class="wqf-footer__links" aria-label="Footer">${links}</nav>`
@@ -226,6 +275,10 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     locale: site.locale,
     stylesheets: assets.stylesheets,
     fontPreloads: options.fontPreloads,
+    ...(site.theme === "default" && site.themeSeed !== undefined
+      ? { seedCss: renderSeedThemeCss(site.themeSeed) }
+      : {}),
+    themeColor: resolveThemeColors(site.theme, site.themeSeed),
     faviconHref: options.faviconHref,
     meta: sharingMeta(site.title, site.description, site.title, "website"),
     noscript: `<h1>${escapeHtml(site.title)}</h1><p>${escapeHtml(site.description)}</p><ul>${noscriptQuizzes}</ul><p>${escapeHtml(
@@ -261,6 +314,7 @@ function quizDataScripts(quiz: CompiledQuiz): string[] {
 export function renderQuizPage(options: QuizPageOptions): string {
   const { site, quiz, assets } = options;
   const theme = quiz.settings.theme === "default" ? site.theme : quiz.settings.theme;
+  const themeSeed = quiz.settings.themeSeed ?? site.themeSeed;
   const description = quiz.description !== "" ? quiz.description : site.description;
   return renderDocument({
     title: `${quiz.title} · ${site.title}`,
@@ -270,6 +324,10 @@ export function renderQuizPage(options: QuizPageOptions): string {
     locale: site.locale,
     stylesheets: assets.stylesheets,
     fontPreloads: options.fontPreloads,
+    ...(theme === "default" && themeSeed !== undefined
+      ? { seedCss: renderSeedThemeCss(themeSeed) }
+      : {}),
+    themeColor: resolveThemeColors(theme, themeSeed),
     faviconHref: options.faviconHref,
     meta: sharingMeta(quiz.title, description, site.title, "article"),
     noscript: `<h1>${escapeHtml(quiz.title)}</h1><p>${escapeHtml(description)}</p>${

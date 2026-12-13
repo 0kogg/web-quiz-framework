@@ -9,6 +9,9 @@ export type { ExportFormat, ExportResult } from "./export";
 export { startDevServer } from "./dev";
 export type { DevOptions, DevServerHandle } from "./dev";
 
+export { generateM3SeedTokens, renderSeedThemeCss } from "./m3-seed";
+export type { LightDarkToken, M3SeedTokens } from "./m3-seed";
+
 export { embedJson, escapeHtml, renderCatalogPage, renderQuizPage } from "./templates";
 export type {
   CatalogData,

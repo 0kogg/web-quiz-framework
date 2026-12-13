@@ -195,7 +195,7 @@ export const EN_MESSAGES = {
   "shared.takeQuiz": "Take this quiz",
 
   "catalog.search": "Search",
-  "catalog.searchPlaceholder": "Search by title, description, or tag",
+  "catalog.searchPlaceholder": "Search by title…",
   "catalog.filters": "Filters",
   "catalog.category": "Category",
   "catalog.difficulty": "Difficulty",

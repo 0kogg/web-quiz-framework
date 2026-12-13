@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { useTranslate } from "../i18n";
+import { Icon } from "./Icon";
 import { RichContent } from "./RichContent";
 
 export interface HintToggleProps {
@@ -22,6 +23,7 @@ export function HintToggle({ html }: HintToggleProps): JSX.Element {
         }}
       >
         {open ? t("hint.hide") : t("hint.show")}
+        <Icon name="chevron-down" />
       </button>
       {open && <RichContent html={html} class="wqf-hint__content" />}
     </div>

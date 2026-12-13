@@ -1,0 +1,147 @@
+@layer wqf-theme {
+  /*
+   * Legacy: preserves the original v0.x default theme — sharp corners,
+   * 2px academic card borders, Slate/Blue palette, and flat elevation.
+   */
+  [data-wqf-theme="legacy"] {
+    /* Surfaces */
+    --wqf-bg: light-dark(#f8fafc, #0b1120);
+    --wqf-surface: light-dark(#ffffff, #111827);
+    --wqf-surface-container: light-dark(#f1f5f9, #1e293b);
+    --wqf-surface-muted: light-dark(#f1f5f9, #1e293b);
+
+    /* Borders */
+    --wqf-border: light-dark(#cbd5e1, #334155);
+    --wqf-border-control: light-dark(#64748b, #94a3b8);
+
+    /* Text */
+    --wqf-text: light-dark(#0f172a, #e2e8f0);
+    --wqf-text-muted: light-dark(#475569, #94a3b8);
+
+    /* Brand */
+    --wqf-accent: light-dark(#2563eb, #60a5fa);
+    --wqf-accent-contrast: light-dark(#ffffff, #0b1120);
+    --wqf-tonal-bg: var(--wqf-accent-tint-strong);
+    --wqf-tonal-fg: var(--wqf-text);
+
+    /* Feedback */
+    --wqf-correct: light-dark(#15803d, #4ade80);
+    --wqf-correct-bg: light-dark(#dcfce7, #052e16);
+    --wqf-partial: light-dark(#b45309, #fbbf24);
+    --wqf-partial-bg: light-dark(#fef3c7, #451a03);
+    --wqf-incorrect: light-dark(#b91c1c, #f87171);
+    --wqf-incorrect-bg: light-dark(#fee2e2, #450a0a);
+
+    /* Typography */
+    --wqf-font-sans: system-ui, -apple-system, sans-serif;
+    --wqf-font-brand: var(--wqf-font-sans);
+    --wqf-topbar-height: 3.5rem;
+
+    /* Shape & Elevation */
+    --wqf-radius-control: 0;
+    --wqf-radius-chip: 0;
+    --wqf-radius-md: 0;
+    --wqf-radius-lg: 0;
+    --wqf-radius-xl: 0;
+    --wqf-radius-button: 0;
+    --wqf-shadow-sm: none;
+    --wqf-shadow-md: none;
+    --wqf-shadow-lg: 0 20px 60px rgb(15 23 42 / 0.35);
+    --wqf-border-width-card: 2px;
+  }
+
+  /* Sharpen all pill shapes to match the original crisp square aesthetic. */
+  [data-wqf-theme="legacy"] .wqf-badge,
+  [data-wqf-theme="legacy"] .wqf-tag,
+  [data-wqf-theme="legacy"] .wqf-filter-chip,
+  [data-wqf-theme="legacy"] .wqf-filter-toggle__count,
+  [data-wqf-theme="legacy"] .wqf-progress,
+  [data-wqf-theme="legacy"] .wqf-ordering__position,
+  [data-wqf-theme="legacy"] .wqf-ordering__button,
+  [data-wqf-theme="legacy"] .wqf-matching__index,
+  [data-wqf-theme="legacy"] .wqf-tag-performance__track,
+  [data-wqf-theme="legacy"] .wqf-search__box {
+    border-radius: 0;
+  }
+
+  [data-wqf-theme="legacy"] .wqf-badge::before {
+    border-radius: 50%;
+  }
+
+  [data-wqf-theme="legacy"] .wqf-progress,
+  [data-wqf-theme="legacy"] .wqf-tag-performance__track {
+    background: var(--wqf-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--wqf-border);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-topbar {
+    background: color-mix(in srgb, var(--wqf-bg) 92%, transparent);
+    border-bottom: 1px solid var(--wqf-border);
+    box-shadow: none;
+  }
+
+  [data-wqf-theme="legacy"] .wqf-button--secondary {
+    background: var(--wqf-surface);
+    border-color: var(--wqf-border-control);
+    color: var(--wqf-text);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-search__box {
+    background: var(--wqf-surface);
+    border: 1px solid var(--wqf-border-control);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-filter-chip {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint-strong);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-quiz-card__cta {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--wqf-accent);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-hint__toggle {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  [data-wqf-theme="legacy"] .wqf-navigator__item--answered {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint);
+    color: var(--wqf-text);
+  }
+
+  [data-wqf-theme="legacy"] .wqf-button:active:not(:disabled),
+  [data-wqf-theme="legacy"] .wqf-option:active,
+  [data-wqf-theme="legacy"] .wqf-navigator__item:active,
+  [data-wqf-theme="legacy"] .wqf-icon-button:active {
+    transform: translateY(1px);
+    filter: brightness(0.95);
+  }
+
+  /* Selected options get a firm 4px left accent edge. */
+  [data-wqf-theme="legacy"] .wqf-option:has(input:checked):not([data-wqf-status]) {
+    box-shadow:
+      inset 0 0 0 1px var(--wqf-accent),
+      inset 4px 0 0 var(--wqf-accent);
+  }
+
+  @media (any-hover: hover) {
+    [data-wqf-theme="legacy"] .wqf-quiz-card:hover {
+      box-shadow: none;
+      transform: none;
+    }
+
+    [data-wqf-theme="legacy"] .wqf-quiz-card:hover .wqf-quiz-card__cta {
+      background: transparent;
+      color: var(--wqf-accent);
+    }
+  }
+}

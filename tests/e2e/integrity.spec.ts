@@ -16,6 +16,11 @@ async function expectNoViolations(page: Page): Promise<void> {
 }
 
 test("the integrity-mode example warns, then submits on the third leave", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.resolve() },
+    });
+  });
   await page.goto(QUIZ);
   const notice = page.getByRole("region", { name: "Integrity mode" });
   await expect(notice).toContainText("After you leave 3 times");
@@ -25,6 +30,9 @@ test("the integrity-mode example warns, then submits on the third leave", async 
 
   await page.getByRole("button", { name: "Start quiz" }).click();
   await page.getByRole("radio", { name: "Markup", exact: true }).check();
+  const copyCode = page.getByRole("button", { name: "Copy code" });
+  await copyCode.click();
+  await expect(copyCode).toHaveText("Copy failed");
 
   await leave(page);
   const warning = page.getByRole("dialog", { name: "You left the quiz" });
@@ -44,7 +52,7 @@ test("the integrity-mode example warns, then submits on the third leave", async 
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
   const log = page.getByRole("region", { name: "Integrity log" });
   await expect(log).toContainText("Left the quiz: 3");
-  await expect(log.locator("li")).toHaveCount(6); // 3 counts + 3 events
+  await expect(log.locator("li")).toHaveCount(7); // 3 counts + 4 events
   // The answer given before the submission was graded.
   await expect(page.locator(".wqf-review-card").first()).toContainText("Markup");
 });

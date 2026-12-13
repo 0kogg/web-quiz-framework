@@ -4,6 +4,12 @@ import { resolveCorrectOrder, shuffleOrderingItems } from "../../../engine";
 import type { Answer } from "../../../engine";
 import type { CompiledOrderingQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
+import {
+  cancelAnimations,
+  FAST_SPRING_DAMPING,
+  FAST_SPRING_STIFFNESS,
+  springTranslateY,
+} from "../../spring";
 import { Icon } from "../Icon";
 import { htmlToText, RichContent } from "../RichContent";
 import { QuestionFrame } from "./Frame";
@@ -21,7 +27,7 @@ export function initialOrdering(question: CompiledOrderingQuestion, seed: string
   };
 }
 
-/** Keyboard-operable ordering list with move buttons plus pointer drag-and-drop. */
+/** Keyboard-operable ordering list with move buttons plus 1:1 pointer drag-and-drop. */
 export function Ordering({
   question,
   answer,
@@ -37,6 +43,17 @@ export function Ordering({
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const previousRects = useRef<Map<string, DOMRect> | null>(null);
+  const droppedVelocityRef = useRef<{ id: string; velocity: number } | null>(null);
+  const dragStateRef = useRef<{
+    index: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+    dy: number;
+    mids: number[];
+    el: HTMLElement | null;
+  } | null>(null);
   const order = answer?.type === "ordering" ? answer.order : [];
 
   const presented = useMemo(() => {
@@ -55,7 +72,11 @@ export function Ordering({
     );
   }, [question, order, seed]);
 
-  const commitOrder = (next: typeof presented, message: string): void => {
+  const commitOrder = (
+    next: typeof presented,
+    message: string,
+    dropped: { id: string; velocity: number } | null = null,
+  ): void => {
     const list = listRef.current;
     if (list !== null) {
       previousRects.current = new Map(
@@ -65,6 +86,7 @@ export function Ordering({
         ]),
       );
     }
+    droppedVelocityRef.current = dropped;
     onChange({ type: "ordering", order: next.map((item) => item.id) });
     setAnnouncement(message);
   };
@@ -89,70 +111,115 @@ export function Ordering({
     );
   };
 
-  const handlePointerDown = (event: TargetedPointerEvent<HTMLSpanElement>, index: number): void => {
-    if (disabled || event.button !== 0) {
-      return;
+  const clearDraggedTransform = (): { el: HTMLElement | null; dy: number; velocity: number } => {
+    setDragIndex(null);
+    setDropIndex(null);
+    const state = dragStateRef.current;
+    dragStateRef.current = null;
+    if (state === null) return { el: null, dy: 0, velocity: 0 };
+    if (state.el !== null) {
+      state.el.style.transform = "";
+      state.el.style.zIndex = "";
     }
+    return { el: state.el, dy: state.dy, velocity: state.velocity };
+  };
+
+  const handlePointerDown = (event: TargetedPointerEvent<HTMLSpanElement>, index: number): void => {
+    if (disabled || event.button !== 0) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const list = listRef.current;
+    const itemEl = event.currentTarget.closest("li") as HTMLElement | null;
+    if (itemEl !== null) {
+      cancelAnimations(itemEl);
+      itemEl.style.zIndex = "2";
+    }
+    dragStateRef.current = {
+      index,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      velocity: 0,
+      dy: 0,
+      mids:
+        list === null
+          ? []
+          : [...list.children].map((child) => {
+              const r = child.getBoundingClientRect();
+              return (r.top + r.bottom) / 2;
+            }),
+      el: itemEl,
+    };
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore synthetic pointer ids in automated tests.
+    }
     setDragIndex(index);
     setDropIndex(index);
   };
 
   const handlePointerMove = (event: TargetedPointerEvent<HTMLSpanElement>): void => {
-    if (dragIndex === null) {
-      return;
+    const state = dragStateRef.current;
+    if (dragIndex === null || state === null) return;
+    const now = performance.now();
+    const dy = event.clientY - state.startY;
+    state.velocity = ((event.clientY - state.lastY) / Math.max(1, now - state.lastTime)) * 1000;
+    state.lastY = event.clientY;
+    state.lastTime = now;
+    state.dy = dy;
+    if (state.el !== null) {
+      state.el.style.transform = `translateY(${Math.round(dy * 10) / 10}px)`;
     }
-    const list = listRef.current;
-    if (list === null) {
-      return;
-    }
+
     let target = dragIndex;
-    [...list.children].forEach((child, index) => {
-      const rect = child.getBoundingClientRect();
-      if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
-        target = index;
+    let best = 1e9;
+    state.mids.forEach((mid, i) => {
+      const d = Math.abs(event.clientY - mid);
+      if (d < best) {
+        best = d;
+        target = i;
       }
     });
-    setDropIndex(target);
+    if (target !== dropIndex) setDropIndex(target);
   };
 
   const resetDrag = (): void => {
-    setDragIndex(null);
-    setDropIndex(null);
+    const { el, dy, velocity } = clearDraggedTransform();
+    if (el !== null && dy !== 0) {
+      springTranslateY(el, dy, 0, velocity, FAST_SPRING_STIFFNESS, FAST_SPRING_DAMPING);
+    }
   };
 
   const handlePointerUp = (): void => {
     const from = dragIndex;
     const to = dropIndex;
-    resetDrag();
     if (from === null || to === null || from === to) {
+      resetDrag();
       return;
     }
     const next = [...presented];
     const [moved] = next.splice(from, 1);
     if (moved === undefined) {
+      resetDrag();
       return;
     }
     next.splice(to, 0, moved);
+    const { velocity } = clearDraggedTransform();
     commitOrder(
       next,
       t("question.moved", { item: htmlToText(moved.text), position: to + 1, total: next.length }),
+      { id: moved.id, velocity },
     );
   };
 
-  // FLIP animation: items slide from their old position to the new one.
+  // M3 spring FLIP animation: items settle from their previous visual position cleanly.
   useLayoutEffect(() => {
     const previous = previousRects.current;
+    const dropped = droppedVelocityRef.current;
     previousRects.current = null;
+    droppedVelocityRef.current = null;
     const list = listRef.current;
     if (previous === null || list === null) {
-      return;
-    }
-    if (
-      typeof matchMedia !== "undefined" &&
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
       return;
     }
     for (const child of [...list.children]) {
@@ -164,13 +231,11 @@ export function Ordering({
       }
       const after = element.getBoundingClientRect();
       const delta = before.top - after.top;
-      if (delta === 0 || typeof element.animate !== "function") {
+      if (Math.abs(delta) < 0.5) {
         continue;
       }
-      element.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], {
-        duration: 180,
-        easing: "ease",
-      });
+      const velocity = dropped !== null && dropped.id === id ? dropped.velocity : 0;
+      springTranslateY(element, delta, 0, velocity, FAST_SPRING_STIFFNESS, FAST_SPRING_DAMPING);
     }
   });
 

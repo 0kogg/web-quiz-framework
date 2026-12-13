@@ -387,6 +387,14 @@ describe("question component interactions", () => {
 });
 
 describe("finishing and graded states", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("turns Next into Finish on the last question and confirms unanswered questions", async () => {
     await mount(<QuizApp quiz={quiz} />);
     const navigatorItems = container.querySelectorAll<HTMLButtonElement>(".wqf-navigator__item");

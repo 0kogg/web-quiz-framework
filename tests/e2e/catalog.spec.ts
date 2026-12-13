@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test("the JSON and Markdown catalog covers load", async ({ page }) => {
+  await page.goto("/");
+  const covers = page.locator("img.wqf-quiz-card__art");
+  await expect(covers).toHaveCount(2);
+  for (const cover of await covers.all()) {
+    await cover.scrollIntoViewIfNeeded();
+    await expect(cover).toHaveJSProperty("complete", true);
+    expect(await cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
+      0,
+    );
+  }
+});
+
 test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(

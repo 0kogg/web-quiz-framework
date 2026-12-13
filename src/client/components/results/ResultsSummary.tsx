@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import type { GradeStatus } from "../../../engine";
 import { formatNumber } from "../../format";
 import { useTranslate } from "../../i18n";
+import { Icon } from "../Icon";
 import { GRADE_STATUS_KEYS } from "./status";
 
 export interface ScoreSummary {
@@ -37,6 +38,11 @@ export function ResultsSummary({
   );
   return (
     <section class="wqf-card wqf-results__summary" aria-labelledby="wqf-results-title">
+      {summary.passed && (
+        <div class="wqf-results__emblem" aria-hidden="true">
+          <Icon name="check" />
+        </div>
+      )}
       <h1 id="wqf-results-title" class="wqf-results__title" tabIndex={-1} data-wqf-heading>
         {t("results.title")}
       </h1>
@@ -66,11 +72,29 @@ export function ResultsSummary({
           </button>
         )}
         <button type="button" class="wqf-button wqf-button--secondary" onClick={onShare}>
-          {shareState === "copied"
-            ? t("results.shareCopied")
-            : shareState === "failed"
-              ? t("results.shareFailed")
-              : t("results.share")}
+          <span class="wqf-button-labels">
+            <span
+              class="wqf-button-labels__item"
+              data-hidden={shareState !== "idle" ? "" : undefined}
+              aria-hidden={shareState !== "idle"}
+            >
+              {t("results.share")}
+            </span>
+            <span
+              class="wqf-button-labels__item"
+              data-hidden={shareState !== "copied" ? "" : undefined}
+              aria-hidden={shareState !== "copied"}
+            >
+              {t("results.shareCopied")}
+            </span>
+            <span
+              class="wqf-button-labels__item"
+              data-hidden={shareState !== "failed" ? "" : undefined}
+              aria-hidden={shareState !== "failed"}
+            >
+              {t("results.shareFailed")}
+            </span>
+          </span>
         </button>
       </div>
     </section>

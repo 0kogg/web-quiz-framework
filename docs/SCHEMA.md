@@ -14,6 +14,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `slug` | `string` | No | Derived from `id` | URL slug for `quizzes/<slug>/`. Must match `^[a-z0-9]+(?:-[a-z0-9]+)*$`. |
 | `title` | `string` | **Yes** | — | Non-empty display title. |
 | `description` | `string` | No | `""` | Short summary shown on catalog cards and quiz header. |
+| `cover` | `{ src: string, alt: string }` | No | `undefined` | Catalog card image. Provide a path relative to the quiz file or an HTTP(S) URL allowed by the site's external resources policy. Use empty alt text for decorative images. |
 | `intro` | `string` | No | `undefined` | Optional rich Markdown introductory passage shown before starting/above questions. |
 | `customCss` | `string \| string[]` | No | `undefined` | Optional extra stylesheet(s) for this quiz only (paths relative to the quiz file). Loaded on the quiz page, not the catalog card. |
 | `category` | `string` | No | `undefined` | Grouping label for catalog filtering (e.g., `"Programming"`). |
@@ -38,7 +39,8 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `showCorrectAnswer` | `boolean` | `true` | Whether to reveal the correct answer alongside feedback/review. |
 | `allowRetry` | `boolean` | `true` | Whether the learner can restart/retry the quiz after completion. |
 | `layout` | `"paginated" \| "scroll"` | `"paginated"` | One question at a time (`"paginated"`) or single scrollable page (`"scroll"`). |
-| `theme` | `"default" \| "minimal" \| "vibrant"` | `"default"` | Per-quiz theme override. `"default"` means "inherit the site `theme`", so a quiz cannot force the `default` preset on a site configured with another one. |
+| `theme` | `"default" \| "minimal" \| "vibrant" \| "legacy"` | `"default"` | Per-quiz theme override. `"default"` means "inherit the site `theme`", so a quiz cannot force the `default` preset on a site configured with another one. |
+| `themeSeed` | `string` (`#RRGGBB`) | `undefined` | Optional per-quiz Material Design 3 seed color (falls back to site `themeSeed`; applies when resolved theme is `"default"`). |
 | `colorScheme` | `"auto" \| "light" \| "dark"` | `undefined` | Optional per-quiz appearance override (falls back to site config). |
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
 | `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |

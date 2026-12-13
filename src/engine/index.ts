@@ -10,6 +10,7 @@ export {
   selectPoolQuestionIds,
 } from "./shuffle";
 export type { Rng, PoolMember } from "./shuffle";
+export { hasResponse } from "./grading/answers";
 
 export {
   ANSWER_VALIDATORS,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import {
   createSession,
   getQuestionResult,
+  hasResponse,
   recordResult,
   recordSubmission,
   restartSession,
@@ -283,8 +284,7 @@ export function useQuiz({
     currentIndex: session.currentQuestionIndex,
     feedbackMode: session.feedbackMode,
     answers: session.answers,
-    answeredCount: questions.filter((question) => session.answers[question.id] !== undefined)
-      .length,
+    answeredCount: questions.filter((question) => hasResponse(session.answers[question.id])).length,
     score,
     isComplete: session.status === "completed",
     getResult,

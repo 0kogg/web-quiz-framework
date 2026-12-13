@@ -17,6 +17,20 @@ async function expectNoViolations(page: Page, screen: string): Promise<void> {
   expect(summary, `${screen} has accessibility violations`).toEqual([]);
 }
 
+test("the mobile question navigator restores keyboard focus when dismissed", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openQuiz(page);
+  const opener = page.getByRole("button", { name: /^Questions:/ });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Questions" });
+  await expect(sheet.getByRole("button", { name: "Close", exact: true })).toBeFocused();
+  await expectNoViolations(page, "mobile question navigator");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`accessibility scan (${colorScheme})`, () => {
     test.use({ colorScheme });
