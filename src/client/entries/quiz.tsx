@@ -2,27 +2,14 @@ import { render } from "preact";
 import type { CompiledQuiz } from "../../schema";
 import { QuizApp } from "../components/QuizApp";
 import { SharedResultView } from "../components/SharedResultView";
-import { createMessages, MessagesProvider, type UiMessagesConfig } from "../i18n";
+import { createMessages, MessagesProvider } from "../i18n";
+import { bootstrapPage, readEmbeddedJson } from "./bootstrap";
 import { sharedResultFromHash } from "../share";
-import { setStorageNamespace } from "../storage";
 import "../styles/index.css";
-
-function readEmbeddedJson<T>(id: string): T | undefined {
-  const element = document.getElementById(id);
-  if (element?.textContent === null || element?.textContent === undefined) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(element.textContent) as T;
-  } catch {
-    return undefined;
-  }
-}
 
 const root = document.getElementById("wqf-root");
 const quiz = readEmbeddedJson<CompiledQuiz>("wqf-quiz-data");
-const ui = readEmbeddedJson<UiMessagesConfig>("wqf-ui-data");
-setStorageNamespace(ui?.storageNamespace ?? "");
+const ui = bootstrapPage();
 const shared = sharedResultFromHash(location.hash);
 if (root !== null && quiz !== undefined) {
   render(

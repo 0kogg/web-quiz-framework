@@ -19,6 +19,9 @@ import {
   saveProgress,
   updateMissedQuestions,
   setStorageNamespace,
+  exportBackup,
+  parseBackup,
+  restoreBackup,
   type StorageLike,
 } from "../../src/client/storage";
 import { completeSession, createSession, setAnswer } from "../../src/engine";
@@ -280,5 +283,77 @@ describe("per-site storage namespaces", () => {
     clearAllData(storage);
     setStorageNamespace("/repo/", storage);
     expect(storage.getItem("wqf@/repo/:progress:v1:a")).toBeNull();
+  });
+});
+
+describe("progress backup", () => {
+  afterEach(() => {
+    setStorageNamespace("/");
+  });
+
+  it("round-trips this site's data between base paths", () => {
+    const source = new MemoryStorage();
+    setStorageNamespace("/a/", source);
+    source.setItem("wqf@/a/:progress:v1:quiz-one", JSON.stringify({ answers: {} }));
+    source.setItem("wqf@/a/:history:v1:quiz-one", JSON.stringify([]));
+    source.setItem("wqf@/a/:color-scheme", "dark");
+    source.setItem("wqf@/b/:progress:v1:other-site", JSON.stringify({}));
+    source.setItem("unrelated", "x");
+
+    const backup = exportBackup(source, new Date("2026-12-13T00:00:00Z"));
+    expect(Object.keys(backup.entries).sort()).toEqual([
+      "color-scheme",
+      "history:v1:quiz-one",
+      "progress:v1:quiz-one",
+    ]);
+
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.ok).toBe(true);
+    const target = new MemoryStorage();
+    setStorageNamespace("/", target);
+    if (parsed.ok) {
+      expect(restoreBackup(parsed.entries, target)).toBe(3);
+    }
+    expect(target.getItem("wqf:progress:v1:quiz-one")).toBe(JSON.stringify({ answers: {} }));
+    expect(target.getItem("wqf:color-scheme")).toBe("dark");
+  });
+
+  it("rejects files that are not valid backups and drops bad entries", () => {
+    expect(parseBackup("not json")).toEqual({ ok: false, reason: "not-json" });
+    expect(parseBackup(JSON.stringify({ hello: 1 }))).toEqual({ ok: false, reason: "not-backup" });
+    expect(parseBackup(JSON.stringify({ format: "wqf-backup", version: 9, entries: {} }))).toEqual({
+      ok: false,
+      reason: "unsupported-version",
+    });
+    expect(parseBackup("x".repeat(5 * 1024 * 1024 + 1))).toEqual({
+      ok: false,
+      reason: "too-large",
+    });
+
+    const mixed = parseBackup(
+      JSON.stringify({
+        format: "wqf-backup",
+        version: 1,
+        entries: {
+          "progress:v1:good-quiz": JSON.stringify({ answers: {} }),
+          "progress:v1:Bad Slug": "{}",
+          "srs:v1:broken": "{not json",
+          "color-scheme": "purple",
+          "feedback-mode": "deferred",
+          "namespace-migrated": "1",
+          "../escape": "{}",
+        },
+      }),
+    );
+    expect(mixed).toEqual({
+      ok: true,
+      entries: {
+        "progress:v1:good-quiz": JSON.stringify({ answers: {} }),
+        "feedback-mode": "deferred",
+      },
+    });
+    expect(
+      parseBackup(JSON.stringify({ format: "wqf-backup", version: 1, entries: { x: "1" } })),
+    ).toEqual({ ok: false, reason: "empty" });
   });
 });

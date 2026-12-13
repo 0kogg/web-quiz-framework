@@ -12,3 +12,5 @@ test-results/
 playwright-report/
 blob-report/
 .playwright/
+# Screenshot baselines are machine-specific (npm run test:visual:update).
+tests/e2e/*-snapshots/

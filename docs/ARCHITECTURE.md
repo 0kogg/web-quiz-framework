@@ -97,18 +97,22 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   - **Question Components**: Dedicated, keyboard-accessible components for every type.
   - **Flashcard App**: Spaced-repetition study mode backed by `src/client/srs.ts`, launched from the intro and results screens.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
-- Supporting client modules: `i18n.tsx` (message catalogue + overrides), `storage.ts` (`localStorage` contracts), `srs.ts`, `share.ts`, and `useColorScheme.ts`.
+- Supporting client modules: `i18n.tsx` (English message catalogue + overrides), `storage.ts` (`localStorage` contracts and progress backup/restore), `offline.ts` (registers or removes the service worker), `srs.ts`, `share.ts`, `format.ts` (numbers and dates in the page language), and `useColorScheme.ts`. Both page entries start with `entries/bootstrap.ts`, which reads the embedded UI config, scopes storage, and syncs the service worker.
+- `components/quiz/` holds the quiz runner's parts (`IntroStage`, `SelfReviewStage`, `QuestionCard`, `QuestionPanel`, `QuizTopbar`, `Pagination`, `FinishDialog`, `useExamTimer`, `usePrintMode`, keyboard handling); `QuizApp.tsx` keeps state, focus, and the stage switch. `components/results/` holds the results parts (summary, review list, answer summaries, tag performance, history).
 - Also ships an embeddable API: `QuizPlayer` (a compact batteries-included player), `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
 
 ### `src/generator/` — Static Site Generator, Exporters & Dev Server
+- `build.ts` orchestrates the modules below: `site-config.ts` (config and site files), `discover.ts` (quiz discovery and loading), `compile.ts` (content compilation, with an optional `BuildCache`), `client-assets.ts` (prebuilt or Vite-built client bundles), `emit.ts` (pages, assets, media), `locales.ts` (bundled translations and text direction), `service-worker.ts` (`sw.js` for `offline`), and `paths.ts`.
 - Loads `quiz.config.json` (defaults applied if omitted; paths resolve relative to the config file).
 - Discovers all `.json` and `.md` quiz files in the configured `quizzesDir` (ignoring files prefixed with `_` or inside `assets/`).
 - Runs `parsers` -> `schema` -> `content` pipeline for every quiz and generates unique `slug` routes (failing on duplicate slugs).
 - Uses the prebuilt client assets shipped in the package (or builds `src/client/` with Vite in a source checkout), including KaTeX CSS/fonts only when math was compiled, plus site-level and per-quiz `customCss`.
 - Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
+- Merges the bundled translation for `locale` (`locales/<tag>.json`, then `locales/<language>.json`) under the site's `messages`, embeds the result in each page, and sets `<html dir="rtl">` for right-to-left languages.
+- With `offline: true`, writes `sw.js` last, precaching every emitted file under a cache name versioned by the site's content hash.
 - `export.ts` writes CSV question tables and SCORM 1.2 content packages; `qti.ts` writes QTI 2.1 packages from the compiled quiz (prompts as XHTML via `content`'s `toQtiXhtml`, with response processing matching the engine's scoring). See GUIDE.md for what QTI can't represent.
-- Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild.
+- Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild. A `BuildCache` kept for the session recompiles only changed quizzes and rebuilds the client bundle only when framework sources change. Dev builds never write a service worker.
 
 ### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)
 Commands:
@@ -223,10 +227,13 @@ web-quiz-framework/
 │   │   ├── share.ts
 │   │   ├── storage.ts
 │   │   ├── useColorScheme.ts
-│   │   ├── format.ts            # Number formatting and capitalization for display
+│   │   ├── format.ts            # Numbers and dates in the page language
+│   │   ├── offline.ts           # Service worker registration (offline: true)
+│   │   ├── download.ts
 │   │   ├── hooks/
 │   │   │   └── useMediaQuery.ts
 │   │   ├── entries/
+│   │   │   ├── bootstrap.ts     # Shared page set-up (UI config, storage scope, service worker)
 │   │   │   ├── catalog.tsx
 │   │   │   └── quiz.tsx
 │   │   ├── components/
@@ -242,6 +249,8 @@ web-quiz-framework/
 │   │   │   ├── RichContent.tsx
 │   │   │   ├── Modal.tsx            # Native <dialog> wrapper (settings, confirm, source)
 │   │   │   ├── Icon.tsx             # Inline SVG icon set
+│   │   │   ├── quiz/                # Quiz runner stages, panel, dialogs, timer and print hooks
+│   │   │   ├── results/             # Results summary, review list, tag performance, history
 │   │   │   └── questions/           # One component per type, plus Frame.tsx and ChoiceOption.tsx
 │   │   └── styles/
 │   │       ├── index.css            # Entry that imports the layers below
@@ -257,10 +266,20 @@ web-quiz-framework/
 │   │           └── vibrant.css
 │   └── generator/
 │       ├── index.ts
-│       ├── build.ts
+│       ├── build.ts             # Orchestrates the steps below
+│       ├── site-config.ts
+│       ├── discover.ts
+│       ├── compile.ts
+│       ├── client-assets.ts
+│       ├── emit.ts
+│       ├── locales.ts
+│       ├── service-worker.ts
+│       ├── paths.ts
 │       ├── dev.ts
 │       ├── templates.ts
-│       └── export.ts
+│       ├── export.ts
+│       └── qti.ts
+├── locales/                     # Bundled UI translations (es, fr, de, ar)
 └── tests/
     ├── cli/
     ├── client/
@@ -287,6 +306,7 @@ dist/
 │   ├── katex/                    # Self-hosted KaTeX fonts (no external CDN required)
 │   └── media/
 │       └── <quizSlug>/           # Copied local images, audio, video
+├── sw.js                         # Service worker (only with offline: true)
 ├── data/
 │   └── catalog.json              # Quiz metadata list for client filtering
 └── quizzes/
@@ -365,5 +385,6 @@ Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`. Every ke
   - `wqf:missed:v1:<quizSlug>` — missed-question review queue.
   - `wqf:history:v1:<quizSlug>` — capped attempt history (JSON/CSV export).
   - `wqf:srs:v1:<quizSlug>` — flashcard spaced-repetition state.
+- **Backup and restore** (Settings → Saved data) export these keys as `{ "format": "wqf-backup", "version": 1, "exportedAt", "entries" }`, with each key stored without its site prefix so a backup restores on any base path. Restore accepts only the key patterns above (with valid slugs) and checks each value (JSON documents, or one of the known preference words) before writing.
 - Shared result links (`#wqf-result=...`) are encoded client-side, so they can't be verified; the shared view validates the payload's shape and labels it as unverified.
 - Because grading is 100% client-side, answer keys are included in the compiled quiz payload; this is an explicit v1 design choice (no server-side anti-cheat).

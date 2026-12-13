@@ -67,7 +67,7 @@
   .wqf-skip-link {
     position: absolute;
     top: var(--wqf-space-2);
-    left: var(--wqf-space-2);
+    inset-inline-start: var(--wqf-space-2);
     z-index: 100;
     padding: var(--wqf-space-2) var(--wqf-space-4);
     background: var(--wqf-accent);
@@ -95,6 +95,22 @@
     width: 1.1em;
     height: 1.1em;
     vertical-align: -0.18em;
+  }
+
+  /* Code, shortcuts, and math read left to right even on right-to-left pages. */
+  :where(.wqf-root) :where(code, pre, kbd, samp, .katex) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  :where(.wqf-root) pre {
+    text-align: left;
+  }
+
+  /* Previous/next arrows point the reading direction in right-to-left pages. */
+  :where([dir="rtl"]) .wqf-icon--arrow-left,
+  :where([dir="rtl"]) .wqf-icon--arrow-right {
+    transform: scaleX(-1);
   }
 
   /* ---------- Shared building blocks ---------- */
@@ -260,7 +276,7 @@
   .wqf-rich td {
     border: 1px solid var(--wqf-border);
     padding: 0.35rem 0.6rem;
-    text-align: left;
+    text-align: start;
   }
 
   .wqf-rich thead th {
@@ -343,7 +359,7 @@
   .wqf-rich blockquote {
     margin: 1rem 0;
     padding: 0.25rem 1rem;
-    border-left: 3px solid var(--wqf-border);
+    border-inline-start: 3px solid var(--wqf-border);
     color: var(--wqf-text-muted);
   }
 
@@ -380,7 +396,7 @@
   .wqf-rich ul,
   .wqf-rich ol {
     margin: 0 0 0.75em;
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
   }
 
   .wqf-rich li + li {

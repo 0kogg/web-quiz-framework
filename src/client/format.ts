@@ -1,5 +1,5 @@
 /** Locale used for number formatting: the page's `lang`, else the browser default. */
-function pageLocale(): string | undefined {
+export function pageLocale(): string | undefined {
   if (typeof document === "undefined") {
     return undefined;
   }
@@ -13,6 +13,15 @@ export function formatNumber(value: number): string {
     return new Intl.NumberFormat(pageLocale(), { maximumFractionDigits: 2 }).format(value);
   } catch {
     return String(Math.round(value * 100) / 100);
+  }
+}
+
+/** Date and time in the page's language. */
+export function formatDateTime(value: string | number | Date): string {
+  try {
+    return new Date(value).toLocaleString(pageLocale());
+  } catch {
+    return new Date(value).toISOString();
   }
 }
 

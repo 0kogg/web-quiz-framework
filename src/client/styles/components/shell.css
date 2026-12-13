@@ -121,6 +121,12 @@
     justify-content: flex-start;
   }
 
+  .wqf-settings__backup {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--wqf-space-2);
+  }
+
   .wqf-settings__choice {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -313,7 +319,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--wqf-space-2);
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .wqf-pagination__previous {
@@ -336,7 +342,7 @@
   }
 
   .wqf-finish-bar .wqf-help {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
 
   .wqf-confirm__list {

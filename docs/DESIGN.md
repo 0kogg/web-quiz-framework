@@ -8,7 +8,7 @@ This document specifies the learner experience, accessibility requirements, feed
 
 ### 1.1 Multi-Quiz Index / Catalog (`index.html`)
 - **Purpose**: Serves as the landing page listing all built quizzes.
-- **Header**: logo, site title and description, and a **Settings** button (shared with the quiz runner) that opens the settings dialog with appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`), the default feedback mode applied to newly started quizzes, and a confirmed **Clear all local data** action. On phones the title and description wrap below the logo and Settings button.
+- **Header**: logo, site title and description, and a **Settings** button (shared with the quiz runner) that opens the settings dialog with appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`), the default feedback mode applied to newly started quizzes, **Back up progress** / **Restore from backup** buttons, and a confirmed **Clear all local data** action. On phones the title and description wrap below the logo and Settings button.
 - **Controls**:
   - Instant search box filtering by title, description, or tags.
   - Category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects shown inline beside the search on wide screens. At `<= 640px` a **Filters** button (with a count of enabled filters, `aria-expanded`) sits beside the search and opens the selects below as a compact two-column panel. A status row below shows the result count and each enabled filter as a removable chip (plus **Clear all**).
@@ -30,7 +30,7 @@ This document specifies the learner experience, accessibility requirements, feed
   - **Appearance**: `Auto` (follows the browser/OS preference), `Light`, or `Dark`, persisted in `localStorage`.
   - **Feedback**: `Immediate` or `Deferred` (when `settings.allowFeedbackModeToggle` is `true`), each with a one-line description of what it does.
   - **Print / handout**: renders every question and opens the print dialog.
-  - **Saved data**: confirmed **Clear this quiz's data** and **Clear all local data** actions.
+  - **Saved data**: **Back up progress** (downloads a JSON file of this site's saved data) and **Restore from backup** (opens a file picker; an invalid file shows a reason in a `role="status"` line, a valid one asks for confirmation, writes, and reloads), then confirmed **Clear this quiz's data** and **Clear all local data** actions.
 - **Intro Screen**: When `quiz.intro` exists, the quiz opens on a dedicated intro card (title, metadata, rich intro content). It shows **Start quiz**, or **Resume quiz** plus **Start over** when there is saved progress, and a **Study with flashcards** button. Quizzes without an intro open straight into answering; a completed attempt opens on the results screen.
 - **Focused Workspace**: While taking the quiz, the interface shows only a reading column (`--wqf-width-reading`) and the question panel—no catalog navigation.
   - **Question panel**: navigator with per-question state (current question marked with `aria-current="step"` and an underline; checked questions tinted by status), progress bar, and answered count. At `>= 1100px` it is a sticky sidebar; below that it is a bottom sheet opened from the top bar's **Questions** button, closed with its `✕` button, the backdrop, `Escape`, or by picking a question (focus returns to the toggle). The panel has no Finish button.
@@ -119,6 +119,10 @@ Radio and checkbox controls are custom-drawn (not just accent-colored native inp
 **Hover and press:** `:hover` styles apply only under `@media (any-hover: hover)`, so phones don't leave cards stuck in a hover state while desktops (including touchscreen laptops, which can report a coarse primary pointer) still get them. Every clickable surface (buttons, options, settings choices, navigator items, catalog cards) also has a pressed `:active` state and a `:focus-visible` ring. Every clickable element shows a pointer cursor (set once in `wqf-reset`); disabled controls show `not-allowed`. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
 
 **Breakpoints:** `480px` (compact buttons and spacing), `640px` (dialogs become bottom sheets, matching uses selects, catalog filters collapse), `1100px` (question panel becomes a sidebar).
+
+**Language and direction:** pages carry `<html lang>` and `dir` from the site `locale`. Every stylesheet uses logical properties (`margin-inline-start`, `border-inline-start`, `text-align: start`), so a right-to-left page mirrors the whole layout: the question panel, accent borders, pagination order, and the previous/next arrows (`.wqf-icon--arrow-left`/`-right` flip under `[dir="rtl"]`). Code, `kbd`, `samp`, and KaTeX stay left to right (`direction: ltr; unicode-bidi: isolate`). All visible UI text, including difficulty names and screen-reader announcements, comes from the message catalogue.
+
+**Checked automatically:** `tests/e2e/a11y.spec.ts` runs axe (WCAG 2.1 A/AA) on the main screens in light and dark; `npm run test:visual` compares screenshots of them against local baselines.
 
 ---
 

@@ -291,7 +291,7 @@
     }
 
     .wqf-catalog-header .wqf-settings > .wqf-icon-button {
-      margin-left: auto;
+      margin-inline-start: auto;
     }
 
     .wqf-catalog-header__title {

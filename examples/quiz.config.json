@@ -10,6 +10,7 @@
   "favicon": "./quizzes/assets/wqf-logo.svg",
   "logo": "./quizzes/assets/wqf-logo.svg",
   "includeSources": true,
+  "offline": true,
   "footerLinks": [
     {
       "label": "Documentation",

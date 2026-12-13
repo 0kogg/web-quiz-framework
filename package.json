@@ -56,6 +56,7 @@
     "bin",
     "client",
     "lib",
+    "locales",
     "schemas"
   ],
   "scripts": {
@@ -75,6 +76,8 @@
     "build:examples": "tsx src/cli/index.ts build -c examples/quiz.config.json",
     "build:docs": "tsx scripts/build-docs.ts",
     "test:e2e": "playwright test",
+    "test:visual": "WQF_VISUAL=1 playwright test visual",
+    "test:visual:update": "WQF_VISUAL=1 playwright test visual --update-snapshots",
     "test:package": "node scripts/test-package.mjs",
     "build:api": "typedoc",
     "format": "prettier --write .",
@@ -107,6 +110,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@types/mdast": "^4.0.4",

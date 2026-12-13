@@ -1,3 +1,4 @@
+import { localeDirection } from "./locales";
 import { createRequire } from "node:module";
 import type { CompiledQuiz, SiteConfig } from "../schema";
 
@@ -133,7 +134,7 @@ function renderDocument(options: DocumentOptions): string {
       ? ""
       : `    <a class="wqf-skip-link" href="#wqf-main">${escapeHtml(options.skipLink)}</a>\n`;
   return `<!doctype html>
-<html lang="${escapeHtml(options.locale)}" data-wqf-theme="${escapeHtml(options.theme)}" data-wqf-color-scheme="${escapeHtml(options.colorScheme)}">
+<html lang="${escapeHtml(options.locale)}" dir="${localeDirection(options.locale)}" data-wqf-theme="${escapeHtml(options.theme)}" data-wqf-color-scheme="${escapeHtml(options.colorScheme)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -171,6 +172,8 @@ function uiDataScript(site: SiteConfig): string {
     messages: site.messages,
     // Keeps localStorage separate from other sites on the same origin.
     storageNamespace: site.basePath,
+    // The service worker to register, or false to remove one an earlier build installed.
+    serviceWorker: site.offline ? `${site.basePath}sw.js` : false,
   })}</script>`;
 }
 

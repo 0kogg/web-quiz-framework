@@ -108,7 +108,7 @@
 
   .wqf-review-card {
     padding: 0;
-    border-left: 4px solid var(--wqf-status, var(--wqf-border));
+    border-inline-start: 4px solid var(--wqf-status, var(--wqf-border));
   }
 
   .wqf-review-card__header {
@@ -248,7 +248,7 @@
   .wqf-shared-table td {
     padding: var(--wqf-space-2) var(--wqf-space-2) var(--wqf-space-2) 0;
     border-bottom: 1px solid var(--wqf-border);
-    text-align: left;
+    text-align: start;
     vertical-align: middle;
   }
 
@@ -258,7 +258,7 @@
   }
 
   .wqf-shared-table__points {
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
     color: var(--wqf-text-muted);
     font-variant-numeric: tabular-nums;

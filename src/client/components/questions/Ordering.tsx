@@ -81,7 +81,11 @@ export function Ordering({
     next[target] = current;
     commitOrder(
       next,
-      `Moved "${htmlToText(current.text)}" to position ${target + 1} of ${next.length}`,
+      t("question.moved", {
+        item: htmlToText(current.text),
+        position: target + 1,
+        total: next.length,
+      }),
     );
   };
 
@@ -131,7 +135,10 @@ export function Ordering({
       return;
     }
     next.splice(to, 0, moved);
-    commitOrder(next, `Moved "${htmlToText(moved.text)}" to position ${to + 1} of ${next.length}`);
+    commitOrder(
+      next,
+      t("question.moved", { item: htmlToText(moved.text), position: to + 1, total: next.length }),
+    );
   };
 
   // FLIP animation: items slide from their old position to the new one.

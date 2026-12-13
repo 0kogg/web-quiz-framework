@@ -68,6 +68,11 @@ Whenever you modify or extend a core contract, update **all** affected layers to
   - Update `src/cli/`, `README.md`, `docs/ARCHITECTURE.md`, and `docs/GUIDE.md`.
 - **Adding or changing a `--wqf-*` token or theme preset**:
   - Update theme CSS files and `docs/DESIGN.md`.
+- **Adding or changing UI text**:
+  - Add the key to `EN_MESSAGES` (`src/client/i18n.tsx`) and translate it in every `locales/*.json` with the same placeholders (enforced by `tests/generator/locales.test.ts`). Never hard-code user-visible English in components.
+  - Use logical CSS properties (`inline-start`/`inline-end`, `text-align: start`), never `left`/`right`, so `dir="rtl"` pages mirror.
+- **Adding or changing a site config field**:
+  - Update `src/schema/config.ts`, the field table in `docs/GUIDE.md` §7, and `docs/ARCHITECTURE.md` if the build output changes.
 - **Completing a roadmap milestone**:
   - Update task status in `docs/PLAN.md`.
 

@@ -375,7 +375,7 @@ describe("question component interactions", () => {
       await click(showAnswer);
     }
     const good = [...container.querySelectorAll("button")].find((button) =>
-      button.getAttribute("aria-label")?.startsWith("Good, next review in"),
+      /^Good.*next review in/.test(button.textContent ?? ""),
     );
     expect(good).toBeDefined();
     if (good !== undefined) {

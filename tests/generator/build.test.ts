@@ -563,3 +563,85 @@ describe("buildSite with a build cache (wqf dev)", () => {
     rmSync(cache.client?.dir ?? "", { recursive: true, force: true });
   }, 120_000);
 });
+
+describe("offline service worker", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-offline-test-"));
+    writeWorkspace(dir, "/repo/");
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("writes sw.js precaching every page and asset when offline is on", async () => {
+    const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+    writeFileSync(join(dir, "quiz.config.json"), JSON.stringify({ ...config, offline: true }));
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const worker = readFileSync(join(dir, "dist", "sw.js"), "utf8");
+    const precache = JSON.parse(
+      /const PRECACHE = (\[[\s\S]*?\]);/.exec(worker)?.[1] ?? "[]",
+    ) as string[];
+    expect(precache).toContain("/repo/index.html");
+    expect(precache).toContain("/repo/quizzes/alpha-quiz/index.html");
+    expect(precache).toContain("/repo/data/catalog.json");
+    expect(precache.some((url) => /^\/repo\/assets\/quiz-.*\.js$/.test(url))).toBe(true);
+    expect(precache.some((url) => url.startsWith("/repo/assets/media/"))).toBe(true);
+    expect(precache.some((url) => url.includes(".vite") || url.endsWith("sw.js"))).toBe(false);
+    expect(worker).toContain('"wqf-/repo/-');
+
+    const page = readFileSync(join(dir, "dist", "quizzes", "alpha-quiz", "index.html"), "utf8");
+    expect(page).toContain('"serviceWorker":"/repo/sw.js"');
+
+    // The version changes with the content, so browsers pick up a new deploy.
+    const version = /const CACHE = "([^"]+)"/.exec(worker)?.[1];
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({ ...alphaQuiz, title: "Alpha Quiz 2" }),
+    );
+    await buildSite({ cwd: dir });
+    const next = readFileSync(join(dir, "dist", "sw.js"), "utf8");
+    expect(/const CACHE = "([^"]+)"/.exec(next)?.[1]).not.toBe(version);
+  }, 120_000);
+
+  it("writes no worker by default and tells pages to remove an old one", async () => {
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    expect(existsSync(join(dir, "dist", "sw.js"))).toBe(false);
+    const page = readFileSync(join(dir, "dist", "index.html"), "utf8");
+    expect(page).toContain('"serviceWorker":false');
+  }, 120_000);
+});
+
+describe("site locale", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-locale-test-"));
+    writeWorkspace(dir, "/repo/");
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("embeds the bundled translation and sets the page direction", async () => {
+    const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({ ...config, locale: "ar", messages: { "intro.start": "ابدأ" } }),
+    );
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    const page = readFileSync(join(dir, "dist", "quizzes", "alpha-quiz", "index.html"), "utf8");
+    expect(page).toContain('<html lang="ar" dir="rtl"');
+    expect(page).toContain("الانتقال إلى المحتوى"); // skip link, rendered at build time
+    const ui = JSON.parse(
+      /<script type="application\/json" id="wqf-ui-data">(.*?)<\/script>/.exec(page)?.[1] ?? "{}",
+    ) as { messages: Record<string, string> };
+    expect(ui.messages["quiz.check"]).toBe("تحقق من الإجابة");
+    expect(ui.messages["intro.start"]).toBe("ابدأ");
+  }, 120_000);
+});

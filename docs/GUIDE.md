@@ -215,6 +215,7 @@ The results screen also provides:
 - A **missed-question queue** stored locally: non-correct questions are remembered, mastered ones are removed, and the catalog card shows how many are left to review.
 - A **flashcard study mode** with spaced repetition: rates Again/Hard/Good/Easy schedule each card, and due cards are reviewed first.
 - A **Print / handout** action in the settings menu (renders every question before printing) backed by a dedicated print stylesheet.
+- **Back up progress** and **Restore from backup** in Settings → Saved data. The backup is a JSON file with this site's progress, history, missed questions, flashcard schedule, and preferences, so learners can move to another browser or device. Restoring checks the file first, keeps only recognised entries, and asks before replacing anything. A backup also works on a copy of the site under another base path.
 
 ## 7. Site Configuration (`quiz.config.json`)
 
@@ -234,9 +235,10 @@ The results screen also provides:
 | `footerLink` | `true` | Link the default attribution to the framework repository |
 | `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; `href` must be http(s), mailto, or relative) |
 | `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
-| `locale` | `"en"` | BCP-47 tag for `<html lang>` and the UI language |
+| `locale` | `"en"` | BCP-47 tag for `<html lang>`, the text direction, and the UI language (bundled: `en`, `es`, `fr`, `de`, `ar`; see §8.1) |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
+| `offline` | `false` | Install a service worker so the site works offline after the first visit (see §9.1) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 
@@ -263,20 +265,22 @@ Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or 
 
 ### 8.1 Translating the UI
 
-The framework's own labels (buttons, statuses, settings, catalog controls) are English by default. Override any of them with `locale` + `messages`; question content is authored in whatever language you like.
+The framework's own labels (buttons, statuses, settings, catalog controls) are English by default. Set `locale` to use a bundled translation: **Spanish** (`es`), **French** (`fr`), **German** (`de`), or **Arabic** (`ar`). A regional tag such as `fr-CA` uses `fr-ca.json` if the framework ships one, else `fr.json`; a language with no bundled file stays English. Question content is authored in whatever language you like.
+
+`messages` overrides single strings on top of the bundled translation, or translates the UI into a language the framework doesn't ship:
 
 ```json
 {
   "locale": "de",
   "messages": {
-    "quiz.check": "Antwort prüfen",
-    "quiz.next": "Nächste Frage",
-    "catalog.search": "Suche"
+    "intro.start": "Los geht's"
   }
 }
 ```
 
-Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`). Unknown keys are ignored, missing ones fall back to English, and `{placeholder}` tokens are substituted.
+Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`), and the bundled translations live in `locales/<language>.json`. Unknown keys are ignored, missing ones fall back to English, and `{placeholder}` tokens are substituted. Numbers and dates follow `locale` too.
+
+Right-to-left languages (Arabic, Hebrew, Persian, Urdu, and others) get `dir="rtl"`: the layout mirrors, arrows point the reading direction, and code, keyboard keys, and math stay left to right.
 
 ### 8.2 Static Fallbacks & Sharing
 
@@ -351,6 +355,17 @@ wqf build -o public             # custom output directory
 ```
 
 Upload `dist/` to GitHub Pages, Netlify, Cloudflare Pages, S3, or any static host. For a GitHub Pages project site at `https://user.github.io/my-repo/`, set `basePath` (or `--base`) to `/my-repo/`.
+
+### 9.1 Offline use
+
+Set `"offline": true` to make the site work without a network after the first visit, which suits flashcard study on the go. The build then writes `sw.js`, a service worker that caches every page and asset of the site:
+
+- Pages load from the network when it is available, so a new deploy shows at once, and from the cache otherwise. Scripts, styles, and media load from the cache.
+- Each build gives the cache a new name based on the site's contents; the next visit after a deploy downloads the new files and deletes this site's older cache.
+- Service workers need HTTPS (or `localhost`). Every static host above serves HTTPS.
+- `wqf dev` never installs one, and building with `offline` turned off again removes a worker an earlier build installed.
+
+Learners' progress is kept in the browser either way; offline mode only affects loading the site.
 
 ## 10. Validating and Converting
 

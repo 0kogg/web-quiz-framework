@@ -58,6 +58,11 @@ export const SiteConfigSchema = z.object({
   messages: z.record(z.string(), z.string()).default({}),
   /** Embed each quiz's source file in the catalog for an interactive source viewer. */
   includeSources: z.boolean().default(false),
+  /**
+   * Install a service worker that caches the whole site, so quizzes and
+   * flashcards work offline after the first visit (needs HTTPS or localhost).
+   */
+  offline: z.boolean().default(false),
 });
 
 /** Fully-resolved site configuration (all defaults applied). */

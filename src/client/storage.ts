@@ -461,3 +461,128 @@ export function clearAllData(storage: StorageLike | undefined = defaultStorage()
   storage.removeItem(storageKey("color-scheme"));
   storage.removeItem(storageKey("feedback-mode"));
 }
+
+/** Version tag of a progress backup file. */
+export const BACKUP_FORMAT = "wqf-backup";
+const BACKUP_VERSION = 1;
+/** Largest backup file accepted on import (localStorage holds about 5 MB). */
+export const BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Which key suffixes a backup may contain, and how their values are checked:
+ * JSON documents for per-quiz data, a fixed set of words for preferences.
+ */
+const BACKUP_ENTRY_RULES: { pattern: RegExp; valid: (value: string) => boolean }[] = [
+  {
+    pattern: /^(progress|missed|history|srs):v1:[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    valid: (value) => {
+      try {
+        const parsed: unknown = JSON.parse(value);
+        return parsed !== null && typeof parsed === "object";
+      } catch {
+        return false;
+      }
+    },
+  },
+  { pattern: /^color-scheme$/, valid: (value) => ["auto", "light", "dark"].includes(value) },
+  { pattern: /^feedback-mode$/, valid: (value) => ["immediate", "deferred"].includes(value) },
+];
+
+export interface ProgressBackup {
+  format: typeof BACKUP_FORMAT;
+  version: number;
+  exportedAt: string;
+  /** Values keyed by suffix (no site prefix), so a backup moves between base paths. */
+  entries: Record<string, string>;
+}
+
+/** Every saved value of this site (progress, history, study data, preferences). */
+export function exportBackup(
+  storage: StorageLike | undefined = defaultStorage(),
+  now: Date = new Date(),
+): ProgressBackup {
+  const entries: Record<string, string> = {};
+  const prefix = storageKey("");
+  if (storage?.key !== undefined && storage.length !== undefined) {
+    for (let index = 0; index < storage.length; index += 1) {
+      const key: string | null = storage.key(index);
+      if (key === null || !key.startsWith(prefix)) {
+        continue;
+      }
+      const suffix = key.slice(prefix.length);
+      const value = storage.getItem(key);
+      if (value !== null && BACKUP_ENTRY_RULES.some((rule) => rule.pattern.test(suffix))) {
+        entries[suffix] = value;
+      }
+    }
+  }
+  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), entries };
+}
+
+export type BackupParseResult =
+  | { ok: true; entries: Record<string, string> }
+  | {
+      ok: false;
+      reason: "too-large" | "not-json" | "not-backup" | "unsupported-version" | "empty";
+    };
+
+/**
+ * Validates a backup file before anything is written: the format tag and
+ * version, then every entry's key and value. Unknown or malformed entries are
+ * dropped; a file with no valid entry is rejected.
+ */
+export function parseBackup(text: string): BackupParseResult {
+  if (text.length > BACKUP_MAX_BYTES) {
+    return { ok: false, reason: "too-large" };
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: "not-json" };
+  }
+  if (data === null || typeof data !== "object") {
+    return { ok: false, reason: "not-backup" };
+  }
+  const backup = data as Partial<ProgressBackup>;
+  if (
+    backup.format !== BACKUP_FORMAT ||
+    backup.entries === null ||
+    typeof backup.entries !== "object"
+  ) {
+    return { ok: false, reason: "not-backup" };
+  }
+  if (backup.version !== BACKUP_VERSION) {
+    return { ok: false, reason: "unsupported-version" };
+  }
+  const entries: Record<string, string> = {};
+  for (const [suffix, value] of Object.entries(backup.entries as Record<string, unknown>)) {
+    if (
+      typeof value === "string" &&
+      BACKUP_ENTRY_RULES.some((rule) => rule.pattern.test(suffix) && rule.valid(value))
+    ) {
+      entries[suffix] = value;
+    }
+  }
+  if (Object.keys(entries).length === 0) {
+    return { ok: false, reason: "empty" };
+  }
+  return { ok: true, entries };
+}
+
+/** Writes validated backup entries under this site's keys, replacing existing values. */
+export function restoreBackup(
+  entries: Record<string, string>,
+  storage: StorageLike | undefined = defaultStorage(),
+): number {
+  let written = 0;
+  for (const [suffix, value] of Object.entries(entries)) {
+    try {
+      storage?.setItem(storageKey(suffix), value);
+      written += 1;
+    } catch {
+      // Quota exceeded: keep what fit.
+    }
+  }
+  return written;
+}

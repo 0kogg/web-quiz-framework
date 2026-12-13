@@ -1,6 +1,5 @@
 import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../../schema";
-import { capitalize } from "../../format";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
 
@@ -39,7 +38,7 @@ export function IntroStage({
         {quiz.estimatedMinutes !== undefined && (
           <li>{t("intro.minutes", { minutes: quiz.estimatedMinutes })}</li>
         )}
-        {quiz.difficulty !== undefined && <li>{capitalize(quiz.difficulty)}</li>}
+        {quiz.difficulty !== undefined && <li>{t(`difficulty.${quiz.difficulty}`)}</li>}
         {quiz.category !== undefined && <li>{quiz.category}</li>}
       </ul>
       {quiz.intro !== undefined && (

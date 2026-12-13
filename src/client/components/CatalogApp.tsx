@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { FeedbackMode } from "../../schema";
-import { useTranslate } from "../i18n";
+import { useTranslate, type MessageKey } from "../i18n";
 import {
   loadFeedbackMode,
   loadMissedQuestions,
@@ -9,7 +9,6 @@ import {
   saveFeedbackMode,
   type ProgressSummary,
 } from "../storage";
-import { capitalize } from "../format";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Icon } from "./Icon";
 import { DialogHeader, Modal } from "./Modal";
@@ -155,7 +154,9 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
       : [
           {
             key: "difficulty",
-            label: t("catalog.filter.difficulty", { value: capitalize(difficulty) }),
+            label: t("catalog.filter.difficulty", {
+              value: t(`difficulty.${difficulty}` as MessageKey),
+            }),
             clear: () => setDifficulty("all"),
           },
         ]),
@@ -211,7 +212,7 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
             <option value="all">{t("catalog.allDifficulties")}</option>
             {difficulties.map((value) => (
               <option key={value} value={value}>
-                {capitalize(value)}
+                {t(`difficulty.${value}` as MessageKey)}
               </option>
             ))}
           </select>
@@ -367,7 +368,9 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                     )}
                     <ul class="wqf-meta">
                       {quiz.category !== undefined && <li>{quiz.category}</li>}
-                      {quiz.difficulty !== undefined && <li>{capitalize(quiz.difficulty)}</li>}
+                      {quiz.difficulty !== undefined && (
+                        <li>{t(`difficulty.${quiz.difficulty}` as MessageKey)}</li>
+                      )}
                       <li>
                         {t(
                           quiz.questionCount === 1

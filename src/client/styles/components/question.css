@@ -173,7 +173,7 @@
   .wqf-feedback {
     padding: var(--wqf-space-3) var(--wqf-space-4);
     border: 1px solid var(--wqf-status, var(--wqf-border));
-    border-left-width: 4px;
+    border-inline-start-width: 4px;
     border-radius: var(--wqf-radius-md);
     background: var(--wqf-status-bg, var(--wqf-surface-muted));
   }
@@ -217,7 +217,7 @@
   .wqf-hint__content {
     margin-top: var(--wqf-space-2);
     padding: var(--wqf-space-3) var(--wqf-space-4);
-    border-left: 3px solid var(--wqf-accent);
+    border-inline-start: 3px solid var(--wqf-accent);
     border-radius: 0 var(--wqf-radius-md) var(--wqf-radius-md) 0;
     background: var(--wqf-surface-muted);
   }
@@ -240,7 +240,7 @@
 
   .wqf-answer-key ul {
     margin: 0;
-    padding-left: 1.25em;
+    padding-inline-start: 1.25em;
   }
 
   /* ---------- Long answer ---------- */
@@ -538,7 +538,7 @@
     background: var(--wqf-surface);
     color: var(--wqf-text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
 

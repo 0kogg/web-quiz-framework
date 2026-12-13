@@ -6,6 +6,8 @@ import { compileQuizzes, type BuildCache } from "./compile";
 import { discoverQuizFiles, loadQuizzes, readQuizCustomCss, uniqueBySlug } from "./discover";
 import { emitSite } from "./emit";
 import { BUILD_MARKER, normalizeBasePath, unsafeOutDirReason } from "./paths";
+import { resolveMessages } from "./locales";
+import { writeServiceWorker } from "./service-worker";
 import { loadConfig, readSiteFiles } from "./site-config";
 
 export { normalizeBasePath } from "./paths";
@@ -113,13 +115,23 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   emitSite({
     outDir,
     basePath,
-    site: { ...config, basePath },
+    site: {
+      ...config,
+      basePath,
+      messages: resolveMessages(config.locale, config.messages),
+      offline: config.offline && options.liveReload !== true,
+    },
     manifest,
     compiled,
     siteFiles,
     quizCustomCss,
     liveReload: options.liveReload,
   });
+  // Last, so the precache list covers every emitted file. Dev builds never
+  // install one (it would serve stale pages between live reloads).
+  if (config.offline && options.liveReload !== true) {
+    writeServiceWorker(outDir, basePath);
+  }
 
   return { ok: true, outDir, quizzes: compiled.length, diagnostics, quizzesDir };
 }

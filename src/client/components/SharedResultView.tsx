@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../schema";
-import { formatNumber } from "../format";
+import { formatDateTime, formatNumber } from "../format";
 import { useTranslate } from "../i18n";
 import type { SharedResult } from "../share";
 import { Icon } from "./Icon";
@@ -43,7 +43,7 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
             {result.passed ? t("results.passed") : t("results.notPassed")}
           </p>
           {result.completedAt !== undefined && (
-            <p class="wqf-muted">{new Date(result.completedAt).toLocaleString()}</p>
+            <p class="wqf-muted">{formatDateTime(result.completedAt)}</p>
           )}
           <p class="wqf-results__note">{t("shared.note")}</p>
           <div class="wqf-results__actions">

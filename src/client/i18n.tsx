@@ -33,6 +33,16 @@ export const EN_MESSAGES = {
   "settings.clearQuizData": "Clear this quiz's data",
   "settings.clearAllData": "Clear all local data",
   "settings.clearConfirm": "This removes saved progress from this browser. Continue?",
+  "settings.backup": "Back up progress",
+  "settings.restore": "Restore from backup",
+  "settings.restoreConfirm":
+    "Restoring replaces saved progress for the quizzes in this backup. Continue?",
+  "settings.restoreDone": "Restored {count} saved items. Reloading…",
+  "settings.restoreError.too-large": "That file is too large to be a progress backup.",
+  "settings.restoreError.not-json": "That file isn't a progress backup (it isn't JSON).",
+  "settings.restoreError.not-backup": "That file isn't a progress backup from this site.",
+  "settings.restoreError.unsupported-version": "That backup comes from a newer version.",
+  "settings.restoreError.empty": "That backup contains no saved progress.",
 
   "flashcards.start": "Study with flashcards",
   "flashcards.progress": "Card {current} of {total}",
@@ -44,7 +54,7 @@ export const EN_MESSAGES = {
   "flashcards.rating.hard": "Hard",
   "flashcards.rating.good": "Good",
   "flashcards.rating.easy": "Easy",
-  "flashcards.ratingLabel": "{rating}, next review in {interval}",
+  "flashcards.nextReview": "next review in {interval}",
   "flashcards.keyHint": "Keys 1–4 rate the card.",
   "flashcards.interval.minutes": "{count} min",
   "flashcards.interval.hours": "{count} h",
@@ -135,6 +145,7 @@ export const EN_MESSAGES = {
   "question.moveUp": 'Move "{item}" up to position {position}',
   "question.moveDown": 'Move "{item}" down to position {position}',
   "question.dragHandle": "Drag to reorder",
+  "question.moved": 'Moved "{item}" to position {position} of {total}',
   "question.matchingInstruction": "Select an item on the left, then choose its match on the right.",
   "question.matchingSelectInstruction": "Choose the match for each item.",
   "question.chooseMatch": "Choose a match",
@@ -198,6 +209,9 @@ export const EN_MESSAGES = {
   "catalog.filter.category": "Category: {value}",
   "catalog.filter.difficulty": "Difficulty: {value}",
   "catalog.filter.tag": "Tag: {value}",
+  "difficulty.beginner": "Beginner",
+  "difficulty.intermediate": "Intermediate",
+  "difficulty.advanced": "Advanced",
   "catalog.count.one": "{count} quiz",
   "catalog.count.other": "{count} quizzes",
   "catalog.empty": "No quizzes match your filters.",
@@ -240,6 +254,8 @@ export interface UiMessagesConfig {
   messages?: Record<string, string>;
   /** The site's base path, used to scope `localStorage` keys. */
   storageNamespace?: string;
+  /** Service worker URL (`offline: true`), or false to remove an old one. */
+  serviceWorker?: string | false;
 }
 
 export const MessagesContext = createContext<Messages>({ ...EN_MESSAGES });

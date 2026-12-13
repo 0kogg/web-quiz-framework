@@ -33,7 +33,9 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm test` | Vitest unit/integration suite. |
 | `npm run test:watch` | Vitest in watch mode. |
 | `npm run test:coverage` | Vitest with V8 coverage. |
-| `npm run test:e2e` | Playwright suite against a built examples site. |
+| `npm run test:e2e` | Playwright suite against a built examples site, including axe accessibility scans in light and dark. |
+| `npm run test:visual:update` | Record screenshot baselines on your machine (gitignored; they depend on your browser and fonts). |
+| `npm run test:visual` | Compare the main screens against those baselines. Record before a UI change, compare after it. |
 | `npm run test:package` | Packs the package, installs it in a temp consumer, and builds a scaffolded site. |
 | `npm run lint` | ESLint (flat config, typescript-eslint). |
 | `npm run format` / `format:check` | Prettier. |
@@ -74,6 +76,10 @@ Update `src/cli/`, `README.md`, `docs/ARCHITECTURE.md` and `docs/GUIDE.md`.
 ### Changing tokens or themes
 
 Update the theme CSS files and `docs/DESIGN.md`.
+
+### Adding or changing UI text
+
+Add the English string to `EN_MESSAGES` in `src/client/i18n.tsx` and a translation to every `locales/*.json` (with the same `{placeholders}`); `tests/generator/locales.test.ts` fails otherwise. Use logical CSS properties (`margin-inline-start`, `text-align: start`) so right-to-left pages mirror correctly.
 
 ## Code Style
 

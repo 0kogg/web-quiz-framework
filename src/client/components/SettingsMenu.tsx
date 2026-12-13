@@ -1,8 +1,9 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { ColorScheme, FeedbackMode } from "../../schema";
 import { useTranslate, type MessageKey } from "../i18n";
-import { clearAllData, clearQuizData } from "../storage";
+import { downloadFile } from "../download";
+import { clearAllData, clearQuizData, exportBackup, parseBackup, restoreBackup } from "../storage";
 import { resolveColorScheme, useColorScheme } from "../useColorScheme";
 import { Icon } from "./Icon";
 import { DialogHeader, Modal } from "./Modal";
@@ -54,6 +55,31 @@ export function SettingsMenu({
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useColorScheme(defaultColorScheme);
+  const [restoreMessage, setRestoreMessage] = useState<string | undefined>(undefined);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const backup = (): void => {
+    const date = new Date().toISOString().slice(0, 10);
+    downloadFile(
+      `${JSON.stringify(exportBackup(), null, 2)}\n`,
+      `wqf-backup-${date}.json`,
+      "application/json",
+    );
+  };
+
+  const restore = async (file: File): Promise<void> => {
+    const parsed = parseBackup(await file.text());
+    if (!parsed.ok) {
+      setRestoreMessage(t(`settings.restoreError.${parsed.reason}` as MessageKey));
+      return;
+    }
+    if (!confirm(t("settings.restoreConfirm"))) {
+      return;
+    }
+    const count = restoreBackup(parsed.entries);
+    setRestoreMessage(t("settings.restoreDone", { count }));
+    location.reload();
+  };
 
   const clear = (action: () => void): void => {
     if (!confirm(t("settings.clearConfirm"))) {
@@ -164,6 +190,38 @@ export function SettingsMenu({
             <fieldset class="wqf-settings__group wqf-settings__group--data">
               <legend>{t("settings.data")}</legend>
               <p class="wqf-settings__choice-description">{t("settings.dataDescription")}</p>
+              <div class="wqf-settings__backup">
+                <button type="button" class="wqf-button wqf-button--secondary" onClick={backup}>
+                  {t("settings.backup")}
+                </button>
+                <button
+                  type="button"
+                  class="wqf-button wqf-button--secondary"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {t("settings.restore")}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  class="wqf-visually-hidden"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file !== undefined) {
+                      void restore(file);
+                    }
+                  }}
+                />
+              </div>
+              {restoreMessage !== undefined && (
+                <p class="wqf-help" role="status">
+                  {restoreMessage}
+                </p>
+              )}
               {quizSlug !== undefined && (
                 <button
                   type="button"

@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import type { AttemptSummary } from "../../../engine";
 import { downloadFile } from "../../download";
-import { formatNumber } from "../../format";
+import { formatDateTime, formatNumber } from "../../format";
 import { useTranslate } from "../../i18n";
 import { attemptHistoryToCsv, attemptHistoryToJson } from "../../storage";
 
@@ -22,9 +22,7 @@ export function AttemptHistory({ quizSlug, history }: AttemptHistoryProps): JSX.
             <span class="wqf-history__date">
               {attempt.completedAt === undefined
                 ? t("results.attempt", { number: history.length - index })
-                : new Date(attempt.completedAt).toLocaleString(
-                    document.documentElement.lang || undefined,
-                  )}
+                : formatDateTime(attempt.completedAt)}
             </span>
             <span>
               {formatNumber(attempt.score)} / {formatNumber(attempt.maxScore)} (

@@ -191,15 +191,21 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
                   key={rating}
                   type="button"
                   class={`wqf-button wqf-button--secondary wqf-flashcards__rating wqf-flashcards__rating--${rating}`}
-                  aria-label={t("flashcards.ratingLabel", { rating: label, interval })}
                   aria-keyshortcuts={String(ratingIndex + 1)}
                   onClick={() => {
                     rate(rating);
                   }}
                 >
+                  {/* The visible text is the accessible name (WCAG 2.5.3); the
+                      shortcut digit is announced through aria-keyshortcuts. */}
                   <span class="wqf-flashcards__rating-label">{label}</span>
-                  <span class="wqf-flashcards__rating-meta" aria-hidden="true">
-                    <kbd>{ratingIndex + 1}</kbd> · {interval}
+                  <span class="wqf-flashcards__rating-meta">
+                    <kbd aria-hidden="true">{ratingIndex + 1}</kbd>
+                    <span aria-hidden="true"> · </span>
+                    <span class="wqf-visually-hidden">
+                      {t("flashcards.nextReview", { interval })}
+                    </span>
+                    <span aria-hidden="true">{interval}</span>
                   </span>
                 </button>
               );

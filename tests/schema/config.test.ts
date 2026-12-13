@@ -16,6 +16,7 @@ describe("SiteConfigSchema", () => {
       locale: "en",
       messages: {},
       includeSources: false,
+      offline: false,
     });
   });
 
