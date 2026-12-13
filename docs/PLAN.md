@@ -278,3 +278,34 @@ _Status (2026-12-11):_ every item above is fixed, covered by unit or e2e tests (
 4. **Theme bugs:** D2, D3, D4.
 5. **Stylesheet groundwork:** C1, C2, D6, L5 (makes the remaining polish cheaper).
 6. **Everything else:** remaining polish, then the DESIGN.md updates.
+
+## Architecture Review (2026-12-13)
+
+A review of performance, architecture, and gaps at `331f26b`, backed by measurements: client bundle sizes per source package (from a source-mapped Vite build), a Vite import trace, and build timing. Each item gives what was found, the evidence, and a fix. Tick an item once it is fixed, tested, and documented. Items marked _scope_ widen v1 and need a decision before work starts.
+
+### Performance
+
+- [x] **P1. Zod ships to the browser** (high, _confirmed_) - `src/engine/session.ts` imported `resolveQuizSlug` from the `src/schema` barrel, which constructs every Zod schema at load time, so the browser downloaded all of Zod. With `verbatimModuleSyntax`, an all-inline type import (`import { type X } from "../schema"`) also keeps a side-effect import, so removing the value alone did not help. Zod was 361 KB of the bundle's source, more than all of `src/client` (178 KB). **Fix (done):** the plain constants and `resolveQuizSlug` moved to a Zod-free `src/schema/constants.ts` (re-exported by `quiz.ts`/`questions.ts`, so the public API is unchanged), and the engine imports values from there. **Result:** the shared chunk went from 147 KB to 45 KB minified (43.9 → 15.7 KB gzipped); a quiz page's JavaScript went from about 58 KB to 30 KB gzipped, and the catalog's from about 46 KB to 18 KB.
+- [x] **P2. Nothing stopped it from happening again** (high) - the leak was only found by measuring by hand. **Fix (done):**
+  - ESLint `@typescript-eslint/no-import-type-side-effects` requires `import type` for type-only imports.
+  - ESLint `@typescript-eslint/no-restricted-imports` in `src/engine/` and `src/client/` rejects `zod` and non-type imports from the schema barrel and its Zod files.
+  - `tests/client/bundle.test.ts` builds both client entries in memory and fails when any Zod module or Zod schema file is bundled, or when a page's gzipped JavaScript exceeds its budget (catalog 22 KB, quiz 36 KB). It was checked to fail with the old import.
+- [ ] **P3. `wqf dev` rebuilds everything on each save** (low) - a change to one quiz recompiles every quiz (Shiki and KaTeX included) and rebuilds the client bundle; the two-quiz example takes about 1.9 s and grows with each quiz. **Fix:** cache compiled quizzes by content hash and recompile only changed files; rebuild the client bundle only when framework sources change.
+
+### Testing gaps
+
+- [ ] **T1. No automated accessibility checks** (medium) - AGENTS.md makes accessibility non-negotiable, but no test checks it; a missing accessible name (the flashcard Back button) was only caught by hand. **Fix:** add `@axe-core/playwright` and scan the catalog, intro, every question type before and after checking, the finish dialog, self-review, results, flashcards, and settings, in light and dark.
+- [ ] **T2. No screenshot regression tests** (medium) - the hover, outline, and filter-panel problems were only visible on screen. **Fix:** turn the UI review scripts into Playwright `toHaveScreenshot` tests for the main screens at 375px and 1366px, in each theme, with a fixed seed and the system font.
+- [ ] **T3. Module boundaries are only partly enforced** (medium) - AGENTS.md has a full import table, but only `src/engine/` purity is tested (and P2 covers Zod only). **Fix:** one `no-restricted-imports` block per folder that mirrors the AGENTS.md table, so a forbidden import fails lint.
+
+### Architecture
+
+- [ ] **A1. `QuizApp.tsx` does too much** (medium) - 845 lines covering the timer, print mode, the question panel, the finish confirmation, and every stage. **Fix:** split into stage components (`IntroStage`, `AnswerStage`, `SelfReviewStage`) plus `QuestionPanel`, `FinishDialog`, and a `useExamTimer` hook, keeping `QuizApp` as the stage switch.
+- [ ] **A2. Other large modules** (low) - `ResultsView.tsx` (565 lines) and `src/generator/build.ts` (751 lines). **Fix:** split results into summary, review list, tag performance, and history; split the build into config/discovery, compile, client bundling, and page emission.
+- [ ] **A3. Answer keys are readable in the page source** (low, by design) - every quiz page embeds its `CompiledQuiz`, answers included; without a server this cannot be hidden, only obscured. **Fix:** state plainly in README and GUIDE that quizzes are for practice and self-study, not secure exams, and don't add obfuscation that looks like security.
+
+### Features (client-only, fit v1)
+
+- [ ] **F1. Offline use** (_scope_) - a service worker that caches the site would let learners study and take quizzes offline, which suits flashcards.
+- [ ] **F2. Progress backup and restore** (_scope_) - attempt history exports to JSON/CSV but can't be imported back. **Fix:** export and import all `wqf:*` storage for a quiz or the whole site, validated before it is written.
+- [ ] **F3. Bundled translations** (_scope_) - UI text can only be overridden per site with `messages`. **Fix:** ship a few complete locales selected by `locale`, and check the layout in a right-to-left language.

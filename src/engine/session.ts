@@ -1,9 +1,5 @@
-import {
-  resolveQuizSlug,
-  type FeedbackMode,
-  type QuizDocument,
-  type QuestionType,
-} from "../schema";
+import { resolveQuizSlug } from "../schema/constants";
+import type { FeedbackMode, QuizDocument, QuestionType } from "../schema";
 import {
   gradeQuestion,
   roundScore,

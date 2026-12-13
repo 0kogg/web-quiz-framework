@@ -1,21 +1,23 @@
 import { z } from "zod";
 import { COLOR_SCHEMES, StylesheetPathsSchema, THEME_NAMES } from "./config";
+import {
+  DIFFICULTIES,
+  FEEDBACK_MODES,
+  LAYOUTS,
+  QUIZ_ID_PATTERN,
+  SCHEMA_VERSION,
+} from "./constants";
 import { QuestionSchema } from "./questions";
 
-/** The only canonical schema version supported in v1. */
-export const SCHEMA_VERSION = "1.0" as const;
-
-/** Quiz ids and slugs are kebab-case. */
-export const QUIZ_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
-export const FEEDBACK_MODES = ["immediate", "deferred"] as const;
-export type FeedbackMode = (typeof FEEDBACK_MODES)[number];
-
-export const LAYOUTS = ["paginated", "scroll"] as const;
-export type QuizLayout = (typeof LAYOUTS)[number];
+export {
+  DIFFICULTIES,
+  FEEDBACK_MODES,
+  LAYOUTS,
+  QUIZ_ID_PATTERN,
+  resolveQuizSlug,
+  SCHEMA_VERSION,
+} from "./constants";
+export type { Difficulty, FeedbackMode, QuizLayout } from "./constants";
 
 /** Behavioral and presentation options (`quiz.settings`). */
 export const QuizSettingsSchema = z
@@ -103,8 +105,3 @@ export const QuizDocumentSchema = z
   });
 
 export type QuizDocument = z.infer<typeof QuizDocumentSchema>;
-
-/** The URL slug for a quiz: explicit `slug` when present, otherwise `id`. */
-export function resolveQuizSlug(quiz: Pick<QuizDocument, "id" | "slug">): string {
-  return quiz.slug ?? quiz.id;
-}

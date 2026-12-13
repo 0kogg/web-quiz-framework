@@ -28,8 +28,8 @@ This file defines the non-negotiable architectural invariants, module boundaries
    | `src/schema/` | `zod` | Everything else in `src/` |
    | `src/parsers/` | `src/schema/`, `unified`/`remark-*`, `yaml` | `src/content/`, `src/engine/`, `src/client/`, `src/generator/` |
    | `src/content/` | `src/schema/`, `unified`/`remark-*`/`rehype-*`, `@shikijs/rehype` | `src/parsers/`, `src/engine/`, `src/client/`, `src/generator/` |
-   | `src/engine/` | `src/schema/` (types/constants only) | DOM, Preact, Node `fs`/`path`, `src/parsers/`, `src/content/`, `src/generator/` |
-   | `src/client/` | `src/schema/` (types), `src/engine/`, `preact` | Node built-ins, `src/parsers/`, `src/content/`, `src/generator/` |
+   | `src/engine/` | `src/schema/` (types via `import type`; runtime values only from the Zod-free `src/schema/constants.ts`) | DOM, Preact, Node `fs`/`path`, `src/parsers/`, `src/content/`, `src/generator/` |
+   | `src/client/` | `src/schema/` (types via `import type`; runtime values only from `src/schema/constants.ts`), `src/engine/`, `preact` | Node built-ins, `src/parsers/`, `src/content/`, `src/generator/` |
    | `src/generator/` | `src/schema/`, `src/parsers/`, `src/content/`, `src/engine/`, `vite` | Direct DOM rendering (templates emit static HTML + mount client bundle) |
    | `src/cli/` | `src/schema/`, `src/parsers/`, `src/generator/` | `src/client/` internals |
 
@@ -77,6 +77,7 @@ Whenever you modify or extend a core contract, update **all** affected layers to
 
 - **TypeScript**: Strict mode (`"strict": true`, `noUncheckedIndexedAccess: true`), ESM-only (`"type": "module"`), explicit return types on public module APIs.
 - **No regex Markdown parsing**: Always parse `.md` quizzes via the `unified` / `remark` AST (`remark-parse`, `remark-frontmatter`, `remark-gfm`, `remark-directive`) and report diagnostics with file path, line, column, and schema path.
+- **Browser bundle**: `src/engine/` and `src/client/` must never pull Zod into the browser. Use `import type` for types (never `import { type X }` alone: with `verbatimModuleSyntax` it still loads the module), and import runtime values from `src/schema/constants.ts`. ESLint and `tests/client/bundle.test.ts` (Zod check plus gzipped size budgets) enforce this.
 - **Testing**:
   - Use **Vitest** for unit and integration tests (`src/schema`, `src/parsers`, `src/content`, `src/engine`, `src/cli`).
   - Maintain round-trip parity tests verifying that equivalent `.md` and `.json` quizzes parse to identical `QuizDocument` objects.

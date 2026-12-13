@@ -54,6 +54,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Defines the canonical `QuizDocument` (`schemaVersion: "1.0"`), `QuizSettings`, and discriminated union schemas for every question type (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, `cloze`) using **Zod**.
 - Defines `SiteConfig` for `quiz.config.json`.
 - Exports inferred TypeScript types (`QuizDocument`, `Question`, `CompiledQuiz`, etc.).
+- `constants.ts` holds the plain runtime values (`SCHEMA_VERSION`, `QUESTION_TYPES`, `FEEDBACK_MODES`, `resolveQuizSlug`, ...) with no Zod import. The engine and client import runtime values only from it, so Zod never reaches the browser bundle (enforced by ESLint and `tests/client/bundle.test.ts`).
 - Includes a build/maintenance script to export `schemas/quiz.schema.json` (JSON Schema) so JSON authors get native IDE autocomplete and hover docs.
 
 ### `src/parsers/` — Dual Format Input & Diagnostics
@@ -177,6 +178,7 @@ web-quiz-framework/
 │   │       └── validate.ts
 │   ├── schema/
 │   │   ├── index.ts
+│   │   ├── constants.ts         # Zod-free constants shared with the browser
 │   │   ├── config.ts
 │   │   ├── compiled.ts
 │   │   ├── quiz.ts

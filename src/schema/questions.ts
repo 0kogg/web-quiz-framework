@@ -1,22 +1,8 @@
 import { z } from "zod";
+import { QUESTION_ID_PATTERN, QUESTION_TYPES } from "./constants";
 
-/** The graded question types supported in v1. */
-export const QUESTION_TYPES = [
-  "single-choice",
-  "multi-select",
-  "true-false",
-  "short-answer",
-  "long-answer",
-  "ordering",
-  "matching",
-  "terminal-output",
-  "cloze",
-] as const;
-
-export type QuestionType = (typeof QUESTION_TYPES)[number];
-
-/** Question ids are unique within a quiz. */
-export const QUESTION_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+export { QUESTION_ID_PATTERN, QUESTION_TYPES } from "./constants";
+export type { QuestionType } from "./constants";
 
 const SCORING_MODES = ["exact", "partial"] as const;
 
