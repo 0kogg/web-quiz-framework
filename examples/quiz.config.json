@@ -1,6 +1,6 @@
 {
   "title": "web-quiz-framework Examples",
-  "description": "Showcase quizzes covering all 9 question types, rich content, and images.",
+  "description": "Showcase quizzes covering all 9 question types, rich content, and images, plus an integrity-mode classroom check.",
   "quizzesDir": "./quizzes",
   "outDir": "./dist",
   "basePath": "/",
@@ -15,6 +15,16 @@
     {
       "label": "Documentation",
       "href": "./docs/index.html",
+      "icon": "link"
+    },
+    {
+      "label": "Français",
+      "href": "./fr/index.html",
+      "icon": "link"
+    },
+    {
+      "label": "العربية",
+      "href": "./ar/index.html",
       "icon": "link"
     },
     {

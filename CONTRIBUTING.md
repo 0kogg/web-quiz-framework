@@ -42,7 +42,7 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm run schema:export` | Regenerate `schemas/quiz.schema.json`. |
 | `npm run build:docs` | Render the docs site (Markdown → HTML). |
 | `npm run build:api` | Generate the TypeDoc API reference. |
-| `npm run build:examples` | Build the `examples/` workspace. |
+| `npm run build:examples` | Build the `examples/` workspace, then its French and Arabic copies into `examples/dist/fr` and `examples/dist/ar` (`build:examples:locales`). |
 
 Run a single test file with `npx vitest run tests/engine/grading.test.ts`, or a single Playwright test with `npx playwright test tests/e2e/quiz.spec.ts -g "keyboard"`.
 

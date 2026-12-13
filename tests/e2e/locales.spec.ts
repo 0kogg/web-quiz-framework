@@ -1,0 +1,43 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("the Arabic demo is translated and right to left", async ({ page }) => {
+  await page.goto("/ar/index.html");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.getByPlaceholder("ابحث بالعنوان أو الوصف أو الوسم")).toBeVisible();
+  await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
+  // The layout mirrors: the search field sits to the right of the filters.
+  const search = await page.getByRole("searchbox").boundingBox();
+  const category = await page.getByLabel("الفئة").boundingBox();
+  expect(search !== null && category !== null && search.x > category.x).toBe(true);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(results.violations.map((violation) => violation.id)).toEqual([]);
+
+  await page.goto("/ar/quizzes/showcase-json/index.html");
+  await page.getByRole("button", { name: "بدء الاختبار" }).click();
+  await page.locator("#wqf-q1-b").check();
+  await page.getByRole("button", { name: "تحقق من الإجابة", exact: true }).click();
+  await expect(page.locator(".wqf-feedback")).toContainText("صحيح");
+  // Code stays left to right inside the right-to-left page.
+  await expect(page.locator(".wqf-question-card pre").first()).toHaveCSS("direction", "ltr");
+});
+
+test("the French demo is translated and keeps its own progress", async ({ page }) => {
+  await page.goto("/fr/index.html");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator(".wqf-quiz-card").first()).toContainText("Commencer le quiz");
+  await page.goto("/fr/quizzes/showcase-json/index.html");
+  await page.getByRole("button", { name: "Commencer le quiz" }).click();
+  await page.locator("#wqf-q1-b").check();
+  await page.getByRole("button", { name: "Vérifier la réponse", exact: true }).click();
+  await expect(page.locator(".wqf-feedback")).toContainText("Correct");
+
+  // Each base path has its own storage namespace, so the English demo is untouched.
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  expect(keys.some((key) => key.startsWith("wqf@/fr/:progress:v1:showcase-json"))).toBe(true);
+  expect(keys.some((key) => key.startsWith("wqf:progress:v1:showcase-json"))).toBe(false);
+});

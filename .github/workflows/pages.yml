@@ -25,7 +25,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       # Project site: https://<user>.github.io/web-quiz-framework/ -> base path is the repo name.
-      - run: npm run build:examples -- --base /web-quiz-framework/
+      # The English demo first (its build replaces examples/dist), then the
+      # French and Arabic (right-to-left) locale demos inside it.
+      - run: npm run dev -- build -c examples/quiz.config.json --base /web-quiz-framework/
+      - run: npm run dev -- build -c examples/quiz.config.fr.json --base /web-quiz-framework/fr/
+      - run: npm run dev -- build -c examples/quiz.config.ar.json --base /web-quiz-framework/ar/
       - run: npm run build:api -- --out examples/dist/docs/api
       - run: npm run build:docs -- examples/dist/docs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

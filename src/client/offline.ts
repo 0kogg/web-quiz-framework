@@ -12,9 +12,17 @@ export function syncServiceWorker(serviceWorker: string | false | undefined, sco
   }
   const scopeUrl = scope === "" ? "/" : scope;
   if (serviceWorker === false) {
+    // getRegistration() returns the closest registration covering the URL,
+    // which may belong to a parent site (a "/" site's worker covers "/fr/").
+    // Remove only a worker registered for exactly this site.
+    const ownScope = new URL(scopeUrl, location.href).href;
     void container
       .getRegistration(scopeUrl)
-      .then((registration) => registration?.unregister())
+      .then((registration) =>
+        registration !== undefined && registration.scope === ownScope
+          ? registration.unregister()
+          : undefined,
+      )
       .catch(() => undefined);
     return;
   }

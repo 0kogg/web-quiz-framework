@@ -7,7 +7,7 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   );
 
   const cards = page.locator(".wqf-quiz-card");
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
 
   await page.getByPlaceholder("Search by title").fill("Markdown");
   await expect(cards).toHaveCount(1);
@@ -18,18 +18,18 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (JSON)");
   await page.getByRole("button", { name: "Remove filter: Category: Web Engineering" }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
 
   await page.getByLabel("Difficulty").selectOption("intermediate");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
 
   await page.getByLabel("Tag").selectOption("json");
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
 
   // The source opens in a dialog instead of growing the card.
   await page.locator(".wqf-quiz-card__source").first().click();

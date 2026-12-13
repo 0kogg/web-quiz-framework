@@ -1,0 +1,30 @@
+{
+  "title": "أمثلة web-quiz-framework",
+  "description": "اختبار لعرض الواجهة بالعربية واتجاه الكتابة من اليمين إلى اليسار. محتوى الأسئلة بالإنجليزية.",
+  "quizzesDir": "./quizzes",
+  "outDir": "./dist/ar",
+  "basePath": "/ar/",
+  "locale": "ar",
+  "theme": "default",
+  "colorScheme": "auto",
+  "customCss": "./styles/custom.css",
+  "favicon": "./quizzes/assets/wqf-logo.svg",
+  "logo": "./quizzes/assets/wqf-logo.svg",
+  "footerLinks": [
+    {
+      "label": "English demo",
+      "href": "../index.html",
+      "icon": "link"
+    },
+    {
+      "label": "التوثيق (بالإنجليزية)",
+      "href": "../docs/index.html",
+      "icon": "link"
+    },
+    {
+      "label": "GitHub",
+      "href": "https://github.com/XxsansxV/web-quiz-framework",
+      "icon": "github"
+    }
+  ]
+}

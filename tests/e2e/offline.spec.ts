@@ -12,6 +12,18 @@ test("the example site keeps working offline after the first visit", async ({ pa
     }
   });
 
+  // A locale demo under this site (built without offline) must not remove
+  // the parent site's worker.
+  await page.goto("/fr/index.html");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await page.goto("/");
+  const scopes = await page.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistrations()).map(
+      (registration) => new URL(registration.scope).pathname,
+    ),
+  );
+  expect(scopes).toContain("/");
+
   await context.setOffline(true);
   await page.goto("/quizzes/showcase-json/");
   await page.getByRole("button", { name: "Start quiz" }).click();
@@ -20,6 +32,6 @@ test("the example site keeps working offline after the first visit", async ({ pa
   await expect(page.locator(".wqf-feedback")).toContainText("Correct");
 
   await page.goto("/");
-  await expect(page.locator(".wqf-quiz-card")).toHaveCount(2);
+  await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
   await context.setOffline(false);
 });

@@ -1,0 +1,30 @@
+{
+  "title": "Exemples web-quiz-framework",
+  "description": "Test de l'interface en français. Le contenu des questions reste en anglais.",
+  "quizzesDir": "./quizzes",
+  "outDir": "./dist/fr",
+  "basePath": "/fr/",
+  "locale": "fr",
+  "theme": "default",
+  "colorScheme": "auto",
+  "customCss": "./styles/custom.css",
+  "favicon": "./quizzes/assets/wqf-logo.svg",
+  "logo": "./quizzes/assets/wqf-logo.svg",
+  "footerLinks": [
+    {
+      "label": "English demo",
+      "href": "../index.html",
+      "icon": "link"
+    },
+    {
+      "label": "Documentation (en anglais)",
+      "href": "../docs/index.html",
+      "icon": "link"
+    },
+    {
+      "label": "GitHub",
+      "href": "https://github.com/XxsansxV/web-quiz-framework",
+      "icon": "github"
+    }
+  ]
+}

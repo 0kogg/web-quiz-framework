@@ -34,7 +34,7 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 
 > **Status:** Feature-complete for the documented v1 scope and published on npm as [`web-quiz-framework`](https://www.npmjs.com/package/web-quiz-framework). See [docs/PLAN.md](./docs/PLAN.md) for the roadmap and non-goals.
 
-**Live demo:** <https://xxsansxv.github.io/web-quiz-framework/>
+**Live demo:** <https://xxsansxv.github.io/web-quiz-framework/> (also in [French](https://xxsansxv.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://xxsansxv.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
 
 ---
 

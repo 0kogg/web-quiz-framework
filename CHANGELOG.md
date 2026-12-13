@@ -4,6 +4,8 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+- **Fixed:** a site built without `offline` removed the service worker of a parent site on the same origin (for example `/fr/` removing the one for `/`). It now removes only a worker registered for its own base path.
+- Examples: an integrity-mode classroom quiz (`examples/quizzes/integrity.md`), and French and Arabic (right-to-left) builds of the example site at `/fr/` and `/ar/` on the demo, with browser tests for both.
 - `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
 - The package smoke test (`npm run test:package`) also builds a translated, offline-enabled site from the installed package.
 - README: "API Stability" section. This changelog.
