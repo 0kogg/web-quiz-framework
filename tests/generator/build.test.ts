@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildSite, normalizeBasePath } from "../../src/generator";
+import { buildSite, createBuildCache, normalizeBasePath } from "../../src/generator";
 
 const alphaQuiz = {
   schemaVersion: "1.0",
@@ -514,4 +514,52 @@ describe("buildSite", () => {
       expect(result.diagnostics.map((entry) => entry.code)).toContain("E_QUIZ_CUSTOM_CSS_TYPE");
     });
   });
+});
+
+describe("buildSite with a build cache (wqf dev)", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-cache-test-"));
+    writeWorkspace(dir, "/");
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("reuses unchanged quizzes and the client bundle, and picks up edits", async () => {
+    const cache = createBuildCache();
+    const first = await buildSite({ cwd: dir, cache });
+    expect(first.ok).toBe(true);
+    expect(cache.compiled.size).toBe(2);
+    const clientDir = cache.client?.dir;
+    expect(clientDir).toBeDefined();
+    const cachedAlpha = [...cache.compiled.values()].find(
+      (entry) => entry.quiz.id === "alpha-quiz",
+    );
+
+    writeFileSync(
+      join(dir, "quizzes", "beta.md"),
+      betaMarkdown.replace("Markdown works.", "Markdown still works."),
+    );
+    const second = await buildSite({ cwd: dir, cache });
+    expect(second.ok).toBe(true);
+    // The edited quiz recompiled (its old entry was pruned); the other was reused as is.
+    expect(cache.compiled.size).toBe(2);
+    expect([...cache.compiled.values()].find((entry) => entry.quiz.id === "alpha-quiz")).toBe(
+      cachedAlpha,
+    );
+    expect(cache.client?.dir).toBe(clientDir);
+    expect(readFileSync(join(dir, "dist", "quizzes", "beta-quiz", "index.html"), "utf8")).toContain(
+      "Markdown still works.",
+    );
+    expect(existsSync(join(dir, "dist", "assets", ".vite", "manifest.json"))).toBe(true);
+
+    // A different base path needs a fresh client bundle.
+    await buildSite({ cwd: dir, cache, basePath: "/other/" });
+    expect(cache.client?.basePath).toBe("/other/");
+    expect(existsSync(clientDir ?? "")).toBe(false);
+    rmSync(cache.client?.dir ?? "", { recursive: true, force: true });
+  }, 120_000);
 });

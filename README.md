@@ -7,6 +7,8 @@ Outside of the idea and the direction, everything in this repo is entirely AI. T
 
 Use at your own risk; this software gives no guarantee.
 
+**Quizzes are for practice and self-study, not secure exams.** Grading runs in the browser, so every quiz page contains its answer key, and anyone can read it in the page source or developer tools. Shared result links are likewise unverified. Use a server-graded system when results must be trustworthy.
+
 ## Quick Start
 
 ```bash

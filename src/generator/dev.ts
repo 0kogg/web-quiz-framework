@@ -5,7 +5,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { preview as vitePreview, type Plugin } from "vite";
 import { isInsideDirectory, MEDIA_EXTENSIONS } from "../content";
 import { formatDiagnostic } from "../parsers/diagnostics";
-import { buildSite, type BuildOptions } from "./build";
+import { buildSite, createBuildCache, type BuildOptions } from "./build";
+import { FRAMEWORK_ROOT, hasClientSources, invalidateClientCache } from "./client-assets";
 
 export interface DevOptions extends BuildOptions {
   port?: number;
@@ -50,14 +51,18 @@ export async function startDevServer(options: DevOptions = {}): Promise<DevServe
   const port = options.port ?? 4173;
   const temporaryOutDir =
     options.outDir === undefined ? mkdtempSync(join(tmpdir(), "wqf-dev-")) : undefined;
+  // Rebuilds reuse unchanged quizzes and the client bundle (see onChange).
+  const cache = createBuildCache();
   const buildOptions: BuildOptions = {
     ...options,
     cwd,
     outDir: temporaryOutDir ?? options.outDir,
     basePath: "/",
     liveReload: true,
+    cache,
   };
   const removeTemporaryOutDir = (): void => {
+    invalidateClientCache(cache);
     if (temporaryOutDir !== undefined) {
       rmSync(temporaryOutDir, { recursive: true, force: true });
     }
@@ -148,16 +153,28 @@ export async function startDevServer(options: DevOptions = {}): Promise<DevServe
       return;
     }
     const extension = path.slice(path.lastIndexOf(".")).toLowerCase();
-    if (WATCHED_EXTENSIONS.has(extension)) {
-      rebuild();
+    if (!WATCHED_EXTENSIONS.has(extension)) {
+      return;
     }
+    if (frameworkSources !== undefined && isInsideDirectory(frameworkSources, path)) {
+      // Framework code changed: the client bundle and compiled content may differ.
+      invalidateClientCache(cache);
+      cache.compiled.clear();
+    } else if (MEDIA_EXTENSIONS.has(extension)) {
+      // Compiled quizzes embed hashed media paths, which the cache key does not cover.
+      cache.compiled.clear();
+    }
+    // Quiz files (.json/.md) need nothing here: a changed source misses the cache.
+    rebuild();
   };
 
   // Watch the working directory plus the config and quizzes directories when
   // they live elsewhere.
   const configDir = dirname(resolve(cwd, options.configPath ?? "quiz.config.json"));
+  // In a framework checkout, also watch its sources (client and compiler).
+  const frameworkSources = hasClientSources() ? join(FRAMEWORK_ROOT, "src") : undefined;
   const roots: string[] = [];
-  for (const dir of [cwd, configDir, result.quizzesDir]) {
+  for (const dir of [cwd, configDir, result.quizzesDir, frameworkSources]) {
     if (dir !== undefined && !roots.some((root) => isInsideDirectory(root, dir))) {
       roots.push(dir);
     }

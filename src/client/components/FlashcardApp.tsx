@@ -5,7 +5,7 @@ import { useTranslate, type Translate } from "../i18n";
 import { scheduleCard, studyQueue, type SrsRating } from "../srs";
 import { loadSrsCards, recordSrsReview, type StorageLike } from "../storage";
 import { RichContent } from "./RichContent";
-import { CorrectAnswerSummary } from "./ResultsView";
+import { CorrectAnswerSummary } from "./results/AnswerSummary";
 
 export interface FlashcardAppProps {
   quiz: CompiledQuiz;

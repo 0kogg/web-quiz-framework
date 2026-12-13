@@ -4,7 +4,7 @@ import { formatNumber } from "../format";
 import { useTranslate } from "../i18n";
 import type { SharedResult } from "../share";
 import { Icon } from "./Icon";
-import { GRADE_STATUS_KEYS } from "./ResultsView";
+import { GRADE_STATUS_KEYS } from "./results/status";
 
 export interface SharedResultViewProps {
   quiz: CompiledQuiz;

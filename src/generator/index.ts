@@ -1,5 +1,5 @@
-export { buildSite, normalizeBasePath } from "./build";
-export type { BuildOptions, BuildResult } from "./build";
+export { buildSite, createBuildCache, normalizeBasePath } from "./build";
+export type { BuildCache, BuildOptions, BuildResult } from "./build";
 
 export { answerSummary, quizToCsv, writeScormPackage } from "./export";
 export { writeQtiPackage } from "./qti";

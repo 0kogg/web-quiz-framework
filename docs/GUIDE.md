@@ -203,6 +203,8 @@ dist/
 
 Each quiz page contains its compiled quiz payload, so it runs from any static file server with no backend.
 
+> **Answers are public.** The embedded payload includes the answer key, because grading happens in the browser. Anyone can read it in the page source, so use quizzes for practice and self-study, not for exams whose results must be trusted. The framework deliberately does not obfuscate answers: scrambling would only look like security.
+
 ### 6.1 Results, history & sharing
 
 The results screen also provides:

@@ -1,0 +1,175 @@
+import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import type { MediaAsset } from "../content";
+import type { SiteConfig } from "../schema";
+import { pageAssets, type Manifest } from "./client-assets";
+import { containsKatex, type CompiledQuizEntry } from "./compile";
+import { withBase } from "./paths";
+import type { SiteFiles } from "./site-config";
+import {
+  renderCatalogPage,
+  renderQuizPage,
+  type CatalogData,
+  type CatalogQuizEntry,
+} from "./templates";
+
+/** Inline fallback favicon so pages never 404 on /favicon.ico. */
+const DEFAULT_FAVICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2563eb"/><path d="M16 34l10 10 22-24" fill="none" stroke="#fff" stroke-width="8"/></svg>',
+  );
+
+function copyKatexAssets(outDir: string): void {
+  const require = createRequire(import.meta.url);
+  const katexDist = dirname(require.resolve("katex"));
+  const target = join(outDir, "assets", "katex");
+  mkdirSync(target, { recursive: true });
+  copyFileSync(join(katexDist, "katex.min.css"), join(target, "katex.min.css"));
+  cpSync(join(katexDist, "fonts"), join(target, "fonts"), { recursive: true });
+}
+
+function copyMediaAssets(outDir: string, assets: readonly MediaAsset[]): void {
+  for (const asset of assets) {
+    const target = join(outDir, asset.targetPath);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(asset.sourcePath, target);
+  }
+}
+
+function toCatalogEntry(entry: CompiledQuizEntry, includeSources: boolean): CatalogQuizEntry {
+  return {
+    slug: entry.slug,
+    title: entry.compiled.title,
+    description: entry.compiled.description,
+    category: entry.compiled.category,
+    difficulty: entry.compiled.difficulty,
+    tags: entry.compiled.tags,
+    estimatedMinutes: entry.compiled.estimatedMinutes,
+    questionCount: entry.compiled.questions.length,
+    ...(includeSources ? { source: { format: entry.format, text: entry.source } } : {}),
+  };
+}
+
+/** `@layer wqf-overrides { ... }` around author CSS. */
+function overridesLayer(contents: readonly string[]): string {
+  return `@layer wqf-overrides {\n${contents.map((content) => content.trimEnd()).join("\n")}\n}\n`;
+}
+
+export interface EmitSiteOptions {
+  outDir: string;
+  basePath: string;
+  /** The site config as the templates see it (base path and resolved messages applied). */
+  site: SiteConfig;
+  manifest: Manifest;
+  compiled: readonly CompiledQuizEntry[];
+  siteFiles: SiteFiles;
+  quizCustomCss: ReadonlyMap<string, string[]>;
+  liveReload?: boolean;
+}
+
+/**
+ * Writes everything after the client bundles: hashed site assets (custom
+ * CSS, favicon, logo), KaTeX and media files, `data/catalog.json`, the
+ * catalog page, and one page per quiz.
+ */
+export function emitSite({
+  outDir,
+  basePath,
+  site,
+  manifest,
+  compiled,
+  siteFiles,
+  quizCustomCss,
+  liveReload,
+}: EmitSiteOptions): void {
+  const emitAsset = (content: string | Buffer, name: string, extension: string): string => {
+    const hash = createHash("sha256").update(content).digest("hex").slice(0, 8);
+    const fileName = `${name}-${hash}${extension}`;
+    writeFileSync(join(outDir, "assets", fileName), content);
+    return withBase(basePath, `assets/${fileName}`);
+  };
+
+  const customStylesheet =
+    siteFiles.customCss.length === 0
+      ? undefined
+      : emitAsset(overridesLayer(siteFiles.customCss), "wqf-custom", ".css");
+  const faviconHref =
+    siteFiles.favicon === undefined
+      ? DEFAULT_FAVICON
+      : emitAsset(siteFiles.favicon.content, "favicon", siteFiles.favicon.extension);
+  const logoHref =
+    siteFiles.logo === undefined
+      ? undefined
+      : emitAsset(siteFiles.logo.content, "logo", siteFiles.logo.extension);
+
+  // Only ship KaTeX's CSS and fonts when a quiz actually compiled math.
+  if (compiled.some((entry) => containsKatex(entry.compiled))) {
+    copyKatexAssets(outDir);
+  }
+  for (const entry of compiled) {
+    copyMediaAssets(outDir, entry.assets);
+  }
+
+  const catalogData: CatalogData = {
+    title: site.title,
+    description: site.description,
+    ...(logoHref === undefined ? {} : { logo: logoHref }),
+    quizzes: compiled
+      .map((entry) => toCatalogEntry(entry, site.includeSources))
+      .sort((a, b) => a.title.localeCompare(b.title)),
+  };
+  mkdirSync(join(outDir, "data"), { recursive: true });
+  writeFileSync(
+    join(outDir, "data", "catalog.json"),
+    `${JSON.stringify(catalogData, null, 2)}\n`,
+    "utf8",
+  );
+
+  writeFileSync(
+    join(outDir, "index.html"),
+    renderCatalogPage({
+      site,
+      data: catalogData,
+      assets: pageAssets(
+        manifest,
+        basePath,
+        "catalog",
+        customStylesheet === undefined ? [] : [customStylesheet],
+      ),
+      faviconHref,
+      liveReload,
+    }),
+    "utf8",
+  );
+
+  const katexStylesheet = withBase(basePath, "assets/katex/katex.min.css");
+  for (const entry of compiled) {
+    const stylesheets: string[] = [];
+    if (containsKatex(entry.compiled)) {
+      stylesheets.push(katexStylesheet);
+    }
+    if (customStylesheet !== undefined) {
+      stylesheets.push(customStylesheet);
+    }
+    const quizCustom = quizCustomCss.get(entry.file);
+    if (quizCustom !== undefined) {
+      stylesheets.push(emitAsset(overridesLayer(quizCustom), "wqf-quiz-custom", ".css"));
+    }
+    const quizDir = join(outDir, "quizzes", entry.slug);
+    mkdirSync(quizDir, { recursive: true });
+    writeFileSync(
+      join(quizDir, "index.html"),
+      renderQuizPage({
+        site,
+        quiz: entry.compiled,
+        assets: pageAssets(manifest, basePath, "quiz", stylesheets),
+        faviconHref,
+        liveReload,
+      }),
+      "utf8",
+    );
+  }
+}

@@ -2,6 +2,62 @@ import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+/**
+ * Module boundaries from AGENTS.md §1.4, one lint block per folder. ESLint
+ * replaces (does not merge) a rule's options across blocks, so each folder
+ * gets exactly one no-restricted-imports entry built from this table.
+ */
+const NODE_BUILTINS = ["node:*", "fs", "path", "os", "url", "crypto", "child_process", "http"];
+const BOUNDARIES = {
+  schema: { forbid: ["parsers", "content", "engine", "client", "generator", "cli"] },
+  parsers: { forbid: ["content", "engine", "client", "generator", "cli"] },
+  content: { forbid: ["parsers", "engine", "client", "generator", "cli"] },
+  engine: {
+    forbid: ["parsers", "content", "client", "generator", "cli"],
+    packages: ["preact", "preact/*", "zod", ...NODE_BUILTINS],
+    browser: true,
+  },
+  client: {
+    forbid: ["parsers", "content", "generator", "cli"],
+    packages: ["zod", ...NODE_BUILTINS],
+    browser: true,
+  },
+  generator: { forbid: ["client", "cli"] },
+  cli: { forbid: ["client"] },
+};
+
+function moduleBoundaries() {
+  return Object.entries(BOUNDARIES).map(([module, rule]) => {
+    const patterns = [
+      {
+        // Relative imports only: "../engine", "../../content/compiler", ...
+        regex: `^\\.{1,2}/(?:\\.\\./)*(?:${rule.forbid.join("|")})(?:/|$)`,
+        message: `src/${module}/ must not import these modules (AGENTS.md §1.4).`,
+      },
+    ];
+    if (rule.packages !== undefined) {
+      patterns.push({
+        group: rule.packages,
+        message: `src/${module}/ runs in the browser: no Zod, Node built-ins${module === "engine" ? ", or Preact" : ""}.`,
+      });
+    }
+    if (rule.browser === true) {
+      patterns.push({
+        // Runtime values only from the Zod-free constants.ts, or every Zod
+        // schema ships to the browser (tests/client/bundle.test.ts).
+        regex: "(^|/)schema(/(index|quiz|questions|config|compiled))?$",
+        allowTypeImports: true,
+        message:
+          "Import runtime values from src/schema/constants (Zod-free); use `import type` for types.",
+      });
+    }
+    return {
+      files: [`src/${module}/**/*.{ts,tsx}`],
+      rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns }] },
+    };
+  });
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -37,25 +93,5 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    // Browser code: runtime values may come only from the Zod-free
-    // src/schema/constants.ts, or every Zod schema ships to the browser.
-    files: ["src/engine/**/*.ts", "src/client/**/*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          paths: [{ name: "zod", message: "Zod must not reach the browser bundle." }],
-          patterns: [
-            {
-              regex: "(^|/)schema(/(index|quiz|questions|config|compiled))?$",
-              allowTypeImports: true,
-              message:
-                "Import runtime values from src/schema/constants (Zod-free); use `import type` for types.",
-            },
-          ],
-        },
-      ],
-    },
-  },
+  ...moduleBoundaries(),
 );
