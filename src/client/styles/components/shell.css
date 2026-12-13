@@ -33,6 +33,10 @@
     white-space: nowrap;
   }
 
+  .wqf-topbar:has(> .wqf-topbar__progress) {
+    padding-block-end: var(--wqf-space-4);
+  }
+
   /* Thin M3 linear progress indicator along the bottom edge of the top bar. */
   .wqf-topbar__progress {
     position: absolute;
@@ -132,8 +136,15 @@
 
   .wqf-settings__backup {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
     gap: var(--wqf-space-2);
+  }
+
+  @media (max-width: 420px) {
+    .wqf-settings__backup {
+      grid-template-columns: minmax(0, 1fr);
+      margin-block-end: var(--wqf-space-2);
+    }
   }
 
   .wqf-settings__choice {
@@ -242,7 +253,7 @@
   }
 
   .wqf-question-sheet .wqf-dialog__content {
-    padding-block-end: max(var(--wqf-space-5), env(safe-area-inset-bottom));
+    padding-block-end: calc(var(--wqf-space-5) + env(safe-area-inset-bottom));
   }
 
   .wqf-question-sheet .wqf-sidebar__progress {

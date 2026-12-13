@@ -518,6 +518,10 @@
       touch-action: pan-y;
     }
 
+    .wqf-dialog__content {
+      padding-block-end: calc(var(--wqf-space-5) + env(safe-area-inset-bottom));
+    }
+
     @starting-style {
       .wqf-dialog[open] {
         transform: translateY(24px);

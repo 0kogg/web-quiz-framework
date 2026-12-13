@@ -17,6 +17,27 @@ async function expectNoViolations(page: Page, screen: string): Promise<void> {
   expect(summary, `${screen} has accessibility violations`).toEqual([]);
 }
 
+test("the quiz progress track clears the Settings focus ring on desktop and mobile", async ({
+  page,
+}) => {
+  await openQuiz(page);
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await settings.focus();
+    const ringBottom = await settings.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return (
+        button.getBoundingClientRect().bottom +
+        parseFloat(style.outlineWidth) +
+        parseFloat(style.outlineOffset)
+      );
+    });
+    const track = await page.locator(".wqf-topbar__progress").boundingBox();
+    expect(track?.y).toBeGreaterThan(ringBottom);
+  }
+});
+
 test("the mobile question navigator restores keyboard focus when dismissed", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await openQuiz(page);
@@ -29,6 +50,20 @@ test("the mobile question navigator restores keyboard focus when dismissed", asy
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(opener).toBeFocused();
+});
+
+test("mobile Settings sits flush at the bottom and stacks backup actions", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openQuiz(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings).toHaveCSS("border-bottom-left-radius", "0px");
+  await expect(settings).toHaveCSS("border-bottom-right-radius", "0px");
+  const backup = settings.getByRole("button", { name: "Back up progress" });
+  const restore = settings.getByRole("button", { name: "Restore from backup" });
+  const backupBounds = await backup.boundingBox();
+  const restoreBounds = await restore.boundingBox();
+  expect(restoreBounds?.y).toBeGreaterThan((backupBounds?.y ?? 0) + (backupBounds?.height ?? 0));
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

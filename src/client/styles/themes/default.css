@@ -393,8 +393,7 @@
   }
 
   [data-wqf-theme="default"] .wqf-intro-screen,
-  [data-wqf-theme="default"] .wqf-results__summary,
-  [data-wqf-theme="default"] .wqf-dialog {
+  [data-wqf-theme="default"] .wqf-results__summary {
     border-radius: var(--wqf-radius-xl);
   }
 
