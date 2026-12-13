@@ -258,6 +258,19 @@
     border-radius: 1rem;
   }
 
+  [data-wqf-theme="default"] .wqf-option {
+    transition:
+      background-color var(--wqf-duration) var(--wqf-ease-standard),
+      border-color var(--wqf-duration) var(--wqf-ease-standard),
+      color var(--wqf-duration) var(--wqf-ease-standard),
+      border-radius var(--wqf-duration) var(--wqf-ease-standard);
+  }
+
+  /* Round checked rows for as long as the learner has them selected. */
+  [data-wqf-theme="default"] .wqf-option:has(input:checked) {
+    border-radius: 1.25rem;
+  }
+
   /* Selection uses tonal fill, an accent border, and emphasized type. */
   [data-wqf-theme="default"] .wqf-option:not([data-wqf-status]):has(input:checked),
   [data-wqf-theme="default"] .wqf-settings__choice:has(input:checked),

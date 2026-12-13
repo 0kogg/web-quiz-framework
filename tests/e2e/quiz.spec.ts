@@ -75,14 +75,15 @@ test("completes the showcase quiz in immediate mode", async ({ page }) => {
 test("clearing the last selection updates progress and disables checking", async ({ page }) => {
   await openQuiz(page);
   await page.getByRole("button", { name: "Next question" }).click();
-  const option = page.getByRole("checkbox", { name: "string", exact: true });
+  const option = page.getByRole("checkbox", { name: "array", exact: true });
   const row = page.locator(".wqf-option").filter({ has: option });
   const radius = await row.evaluate((element) => getComputedStyle(element).borderRadius);
   await option.check();
-  await expect(row).toHaveCSS("border-radius", radius);
+  await expect(row).toHaveCSS("border-radius", "20px");
   const progress = page.locator(".wqf-sidebar .wqf-progress__label");
   await expect(progress).toHaveText("1 of 9 answered");
   await option.uncheck();
+  await expect(row).toHaveCSS("border-radius", radius);
   await expect(progress).toHaveText("0 of 9 answered");
   await expect(page.getByRole("button", { name: "Check answer", exact: true })).toBeDisabled();
   await page.reload();

@@ -374,14 +374,9 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
               return (
                 <li key={quiz.slug}>
                   <article class="wqf-card wqf-quiz-card">
-                    <header class="wqf-quiz-card__heading">
-                      <h2 class="wqf-quiz-card__title">
-                        <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
-                          {quiz.title}
-                        </a>
-                      </h2>
+                    <div class="wqf-quiz-card__cover">
                       {quiz.cover === undefined ? (
-                        <span class="wqf-quiz-card__art" aria-hidden="true">
+                        <span class="wqf-quiz-card__cover-mark" aria-hidden="true">
                           <Icon name="sparkle" />
                         </span>
                       ) : (
@@ -393,7 +388,12 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                           decoding="async"
                         />
                       )}
-                    </header>
+                    </div>
+                    <h2 class="wqf-quiz-card__title">
+                      <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
+                        {quiz.title}
+                      </a>
+                    </h2>
                     {quiz.description !== "" && (
                       <p class="wqf-quiz-card__description">{quiz.description}</p>
                     )}

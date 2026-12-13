@@ -4,7 +4,7 @@ id: showcase-markdown
 title: Showcase Quiz (Markdown)
 description: All 9 question types with code, math, tables, and images, authored in Markdown.
 cover:
-  src: ./assets/pipeline.svg
+  src: ./assets/cover-markdown.svg
   alt: ""
 category: Tooling
 difficulty: intermediate

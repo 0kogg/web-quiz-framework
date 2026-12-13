@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the JSON and Markdown catalog covers load", async ({ page }) => {
+test("the JSON and Markdown illustrations fill wide cover panels", async ({ page }) => {
   await page.goto("/");
   const covers = page.locator("img.wqf-quiz-card__art");
   await expect(covers).toHaveCount(2);
@@ -10,6 +10,8 @@ test("the JSON and Markdown catalog covers load", async ({ page }) => {
     expect(await cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
       0,
     );
+    const bounds = await cover.boundingBox();
+    expect((bounds?.width ?? 0) / (bounds?.height ?? 1)).toBeGreaterThan(2.5);
   }
 });
 
