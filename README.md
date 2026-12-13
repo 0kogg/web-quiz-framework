@@ -133,6 +133,10 @@ All contributors—human or AI agent—should read the documentation below befor
 
 ---
 
+## Contributors
+
+- **OpenAI Codex** — AI-assisted work on the quiz interface, mobile accessibility, and demo site.
+
 ## License
 
 Licensed under the [MIT License](./LICENSE).
