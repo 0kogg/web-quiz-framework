@@ -82,13 +82,19 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Deterministic seeded PRNG (`mulberry32` / FNV-1a seed) for reproducible question/option/item/pair shuffling (`shuffleQuestions`, `shuffleOptions`).
   - For `ordering`, shuffling guarantees the initial presented sequence differs from `correctOrder` whenever `items.length >= 2`.
   - `selectPoolQuestionIds` draws `k of n` from named question pools per attempt.
-- Pure grading functions for each question type (formulas specified in [SCHEMA.md](./SCHEMA.md)).
+- Pure grading functions for each question type (formulas specified in [SCHEMA.md](./SCHEMA.md)), dispatched through typed registries: `QUESTION_GRADERS` and `ANSWER_VALIDATORS` (`grading/answers.ts`, which checks untrusted answers from saved progress or, in v2, a grading request). A missing entry for a type is a compile error.
+- `answer-key.ts`: `splitCompiledQuiz` / `joinCompiledQuiz` (see "Public data and answer key" below).
+- `integrity.ts`: integrity-mode rules (`recordIntegrityEvent` counts leaves and decides warn or submit; `parseIntegrityLog` restores the stored log).
 - Session state machine supporting:
   - `immediate` mode (per-question check/grade + instant explanation)
   - `deferred` mode (answer collection + full grading upon final submit)
   - Non-destructive mid-quiz mode toggling (preserves user draft answers and already-checked results)
   - Attempt-scoped question sets (pools), exam deadlines (`setDeadline` / `remainingSeconds`), score aggregation, percentage calculation, and pass/fail evaluation (`passingScore`).
 - Serializable session snapshot interface so `src/client/` can persist and restore progress cleanly in `localStorage`.
+- Grades are stored in the session as they arrive (`results`), from this engine or any other grader: `recordResult` (one checked question), `recordSubmission` (the whole attempt), and `sessionScore` (adds up stored grades using public data only). `checkQuestion` and `completeSession` are the local shortcuts built on them.
+
+#### Public data and answer key
+A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before answering: prompts, options, hints, scrambled ordering items, matching choices) and an `AnswerKey` (correct options, accepted answers, regexes, rubrics, keywords, sample answers, explanations, solution orders, matching pairs). Static quiz pages embed both (`wqf-quiz-data`, `wqf-quiz-key`) and join them at start-up; a protected build (v2 Roadmap, Phase 10) will ship only the public part. `tests/engine/answer-key.test.ts` checks that a joined quiz grades every answer like the original and that no answer-key field reaches the public part.
 
 ### `src/client/` — Preact Runtime UI
 - Lightweight Preact + TSX UI compiled via Vite into static browser bundles:
@@ -97,6 +103,10 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   - **Question Components**: Dedicated, keyboard-accessible components for every type.
   - **Flashcard App**: Spaced-repetition study mode backed by `src/client/srs.ts`, launched from the intro and results screens.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
+- **Grading goes through `QuizGrader`** (`grader.ts`: `check` one question, `submit` the attempt, both async). `createLocalGrader(quiz)` wraps the engine; `useQuiz({ grader })` accepts any other. ESLint forbids `src/client/components/` from importing grading functions, so screens only ever see stored grades. Which essays need self-review is decided from public data (`needsSelfReview`).
+- **Attempt events** (`events.ts`): `useQuiz({ onEvent })` reports `attempt-start`, `answer-checked`, `attempt-finish`, and `integrity`; quiz pages re-dispatch them on `document` as `wqf:*` `CustomEvent`s with a versioned `detail`.
+- **Integrity mode** (`hooks/useIntegrityMonitor.ts` plus `components/quiz/IntegrityNotice`, `IntegrityWarning`, and `components/results/IntegrityLog`): listens for `visibilitychange`, window `blur` (ignoring focus moving into an iframe, and counting a tab switch once), `fullscreenchange`, and `copy` on question text; the engine decides the response.
+- Question components are registered in `QUESTION_COMPONENTS` (`components/questions/index.tsx`), typed so a missing type is a compile error.
 - Supporting client modules: `i18n.tsx` (English message catalogue + overrides), `storage.ts` (`localStorage` contracts and progress backup/restore), `offline.ts` (registers or removes the service worker), `srs.ts`, `share.ts`, `format.ts` (numbers and dates in the page language), and `useColorScheme.ts`. Both page entries start with `entries/bootstrap.ts`, which reads the embedded UI config, scopes storage, and syncs the service worker.
 - `components/quiz/` holds the quiz runner's parts (`IntroStage`, `SelfReviewStage`, `QuestionCard`, `QuestionPanel`, `QuizTopbar`, `Pagination`, `FinishDialog`, `useExamTimer`, `usePrintMode`, keyboard handling); `QuizApp.tsx` keeps state, focus, and the stage switch. `components/results/` holds the results parts (summary, review list, answer summaries, tag performance, history).
 - Also ships an embeddable API: `QuizPlayer` (a compact batteries-included player), `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
@@ -387,4 +397,5 @@ Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`. Every ke
   - `wqf:srs:v1:<quizSlug>` — flashcard spaced-repetition state.
 - **Backup and restore** (Settings → Saved data) export these keys as `{ "format": "wqf-backup", "version": 1, "exportedAt", "entries" }`, with each key stored without its site prefix so a backup restores on any base path. Restore accepts only the key patterns above (with valid slugs) and checks each value (JSON documents, or one of the known preference words) before writing.
 - Shared result links (`#wqf-result=...`) are encoded client-side, so they can't be verified; the shared view validates the payload's shape and labels it as unverified.
-- Because grading is 100% client-side, answer keys are included in the compiled quiz payload; this is an explicit v1 design choice (no server-side anti-cheat).
+- Because grading is 100% client-side in static mode, the answer key is embedded in each quiz page (in its own `wqf-quiz-key` block); this is an explicit design choice. Integrity mode records leaving the page but cannot hide answers; the v2 protected mode leaves the key out of the page.
+- The session also stores received grades (`results`) and the integrity log (`integrity`, at most 200 events). Restoring validates both: grades must match a known question of the same type.

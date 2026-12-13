@@ -1,6 +1,6 @@
-import type { JSX } from "preact";
+import type { ComponentType, JSX } from "preact";
 import type { Answer } from "../../../engine";
-import type { CompiledQuestion } from "../../../schema";
+import type { CompiledQuestion, QuestionType } from "../../../schema";
 import { LongAnswer } from "./LongAnswer";
 import { Matching } from "./Matching";
 import { MultiSelect } from "./MultiSelect";
@@ -14,29 +14,32 @@ import type { QuestionComponentProps } from "./types";
 
 export type { QuestionComponentProps } from "./types";
 
+type QuestionOf<T extends QuestionType> = Extract<CompiledQuestion, { type: T }>;
+
+/**
+ * The component for every question type. Adding a type means adding an entry
+ * here; the mapped type makes a missing entry a compile error.
+ */
+export const QUESTION_COMPONENTS: {
+  readonly [T in QuestionType]: ComponentType<QuestionComponentProps<QuestionOf<T>>>;
+} = {
+  "single-choice": SingleChoice,
+  "multi-select": MultiSelect,
+  "true-false": TrueFalse,
+  "short-answer": ShortAnswer,
+  "long-answer": LongAnswer,
+  ordering: Ordering,
+  matching: Matching,
+  "terminal-output": TerminalOutput,
+  cloze: Cloze,
+};
+
 /** Renders the component matching a compiled question's type. */
 export function QuestionView(props: QuestionComponentProps<CompiledQuestion>): JSX.Element {
-  const { question } = props;
-  switch (question.type) {
-    case "single-choice":
-      return <SingleChoice {...props} question={question} />;
-    case "multi-select":
-      return <MultiSelect {...props} question={question} />;
-    case "true-false":
-      return <TrueFalse {...props} question={question} />;
-    case "short-answer":
-      return <ShortAnswer {...props} question={question} />;
-    case "long-answer":
-      return <LongAnswer {...props} question={question} />;
-    case "ordering":
-      return <Ordering {...props} question={question} />;
-    case "matching":
-      return <Matching {...props} question={question} />;
-    case "terminal-output":
-      return <TerminalOutput {...props} question={question} />;
-    case "cloze":
-      return <Cloze {...props} question={question} />;
-  }
+  const Component = QUESTION_COMPONENTS[props.question.type] as ComponentType<
+    QuestionComponentProps<CompiledQuestion>
+  >;
+  return <Component {...props} />;
 }
 
 /**

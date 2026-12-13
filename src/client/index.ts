@@ -29,6 +29,10 @@ export { QuizProvider, useQuizContext } from "./QuizProvider";
 export type { QuizProviderProps } from "./QuizProvider";
 export { useQuiz } from "./useQuiz";
 export type { UseQuizOptions, UseQuizResult } from "./useQuiz";
+export { createLocalGrader } from "./grader";
+export type { QuizGrader } from "./grader";
+export { dispatchQuizEvent, QUIZ_EVENTS_VERSION } from "./events";
+export type { QuizEvent } from "./events";
 
 export { createMessages, EN_MESSAGES, formatMessage, MessagesProvider, useTranslate } from "./i18n";
 export type {

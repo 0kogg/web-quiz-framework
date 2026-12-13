@@ -1,4 +1,4 @@
-import type { Question } from "../../schema";
+import type { Question, QuestionType } from "../../schema";
 import type { Answer, GradeResult } from "./common";
 import { gradeCloze } from "./cloze";
 import { gradeLongAnswer } from "./long-answer";
@@ -11,6 +11,7 @@ import { gradeTerminalOutput } from "./terminal-output";
 import { gradeTrueFalse } from "./true-false";
 
 export * from "./common";
+export { ANSWER_VALIDATORS, isAnswer } from "./answers";
 export { gradeCloze } from "./cloze";
 export { gradeLongAnswer } from "./long-answer";
 export { gradeMatching } from "./matching";
@@ -22,26 +23,36 @@ export { gradeSingleChoice } from "./single-choice";
 export { gradeTerminalOutput } from "./terminal-output";
 export { gradeTrueFalse } from "./true-false";
 
+type QuestionOf<T extends QuestionType> = Extract<Question, { type: T }>;
+type AnswerOf<T extends QuestionType> = Extract<Answer, { type: T }>;
+
+/** Grades one question type; the answer is already known to match the type. */
+export type QuestionGrader<T extends QuestionType> = (
+  question: QuestionOf<T>,
+  answer: AnswerOf<T> | undefined,
+) => GradeResult;
+
+/**
+ * The grader for every question type. Adding a type means adding an entry
+ * here; the mapped type makes a missing entry a compile error.
+ */
+export const QUESTION_GRADERS: { readonly [T in QuestionType]: QuestionGrader<T> } = {
+  "single-choice": gradeSingleChoice,
+  "multi-select": gradeMultiSelect,
+  "true-false": gradeTrueFalse,
+  "short-answer": gradeShortAnswer,
+  "long-answer": gradeLongAnswer,
+  ordering: gradeOrdering,
+  matching: gradeMatching,
+  "terminal-output": gradeTerminalOutput,
+  cloze: gradeCloze,
+};
+
 /** Grades any question type, treating mismatched or missing answers as unanswered. */
 export function gradeQuestion(question: Question, answer: Answer | undefined): GradeResult {
-  switch (question.type) {
-    case "single-choice":
-      return gradeSingleChoice(question, answer?.type === "single-choice" ? answer : undefined);
-    case "multi-select":
-      return gradeMultiSelect(question, answer?.type === "multi-select" ? answer : undefined);
-    case "true-false":
-      return gradeTrueFalse(question, answer?.type === "true-false" ? answer : undefined);
-    case "short-answer":
-      return gradeShortAnswer(question, answer?.type === "short-answer" ? answer : undefined);
-    case "long-answer":
-      return gradeLongAnswer(question, answer?.type === "long-answer" ? answer : undefined);
-    case "ordering":
-      return gradeOrdering(question, answer?.type === "ordering" ? answer : undefined);
-    case "matching":
-      return gradeMatching(question, answer?.type === "matching" ? answer : undefined);
-    case "terminal-output":
-      return gradeTerminalOutput(question, answer?.type === "terminal-output" ? answer : undefined);
-    case "cloze":
-      return gradeCloze(question, answer?.type === "cloze" ? answer : undefined);
-  }
+  const grade = QUESTION_GRADERS[question.type] as (
+    question: Question,
+    answer: Answer | undefined,
+  ) => GradeResult;
+  return grade(question, answer?.type === question.type ? answer : undefined);
 }

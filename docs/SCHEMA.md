@@ -42,6 +42,28 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `colorScheme` | `"auto" \| "light" \| "dark"` | `undefined` | Optional per-quiz appearance override (falls back to site config). |
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
 | `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |
+| `integrity` | `object` | `undefined` | Opt-in integrity mode (see below). Omit it to turn the mode off. |
+
+`integrity` fields (each optional; `{}` turns the mode on with these defaults):
+
+| Field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `focusLoss` | `"log" \| "warn" \| "submit"` | `"warn"` | On leaving the page (tab hidden, window blurred, or full screen exited): only record it, warn, or warn and submit at `maxFocusLoss`. |
+| `maxFocusLoss` | `integer >= 1` | `3` | With `"submit"`, the leave that submits the attempt. |
+| `fullscreen` | `boolean` | `false` | Ask for full screen when the quiz starts; leaving it counts as a leave. |
+| `blockCopy` | `boolean` | `false` | Stop copying question text (copying is recorded either way). Pasting is never blocked. |
+
+Integrity mode is a deterrent, not security: a static quiz page contains its answer key. See GUIDE.md §6.2.
+
+In Markdown, set it in the frontmatter:
+
+```yaml
+settings:
+  integrity:
+    focusLoss: submit
+    maxFocusLoss: 2
+    fullscreen: true
+```
 
 ---
 

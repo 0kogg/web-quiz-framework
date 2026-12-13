@@ -1,7 +1,8 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
-  gradeSession,
+  sessionScore,
+  summarizeIntegrity,
   type AttemptSummary,
   type GradeStatus,
   type SessionState,
@@ -10,6 +11,7 @@ import type { CompiledQuiz } from "../../schema";
 import { sharedResultUrl, type SharedResult } from "../share";
 import { loadAttemptHistory, recordAttempt, updateMissedQuestions } from "../storage";
 import { AttemptHistory } from "./results/AttemptHistory";
+import { IntegrityLog } from "./results/IntegrityLog";
 import { ResultsSummary } from "./results/ResultsSummary";
 import { ReviewList } from "./results/ReviewList";
 import { computeTagPerformance, TagPerformance } from "./results/TagPerformance";
@@ -30,7 +32,7 @@ export interface ResultsViewProps {
  * tag, then attempt history. Records the attempt once on mount.
  */
 export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProps): JSX.Element {
-  const score = gradeSession(session, quiz);
+  const score = sessionScore(session, quiz);
   const summary = session.lastAttempt ?? {
     score: score.score,
     maxScore: score.maxScore,
@@ -80,6 +82,14 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
         points: result.points,
         max: result.maxPoints,
       })),
+      ...(quiz.settings.integrity === undefined
+        ? {}
+        : {
+            integrity: {
+              leaves: session.integrity?.leaves ?? 0,
+              copies: summarizeIntegrity(session.integrity).copy,
+            },
+          }),
     };
     const clipboard = (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
     if (clipboard === undefined) {
@@ -111,6 +121,15 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
         answers={session.answers}
         showCorrectAnswer={quiz.settings.showCorrectAnswer}
       />
+      {quiz.settings.integrity !== undefined && (
+        <IntegrityLog
+          log={session.integrity}
+          questionNumber={(questionId) => {
+            const index = session.selectedQuestionIds.indexOf(questionId);
+            return index === -1 ? undefined : index + 1;
+          }}
+        />
+      )}
       {tagScores.length > 0 && <TagPerformance scores={tagScores} />}
       {history.length > 0 && <AttemptHistory quizSlug={quiz.slug} history={history} />}
     </main>

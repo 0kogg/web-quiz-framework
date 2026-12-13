@@ -3,7 +3,15 @@ import type { JSX } from "preact";
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { QuizProvider, useQuiz, useQuizContext, type UseQuizResult } from "../../src/client";
+import {
+  createLocalGrader,
+  QuizProvider,
+  useQuiz,
+  useQuizContext,
+  type QuizEvent,
+  type QuizGrader,
+  type UseQuizResult,
+} from "../../src/client";
 import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
 import type { AttemptSummary, GradeResult } from "../../src/engine";
 
@@ -84,7 +92,7 @@ describe("useQuiz", () => {
 
     let result: GradeResult | undefined;
     await act(async () => {
-      result = api?.check("q1");
+      result = await api?.check("q1");
     });
     expect(result?.status).toBe("correct");
     expect(api?.getResult("q1")?.status).toBe("correct");
@@ -107,7 +115,7 @@ describe("useQuiz", () => {
 
     let summary: AttemptSummary | undefined;
     await act(async () => {
-      summary = api?.finish();
+      summary = await api?.finish();
     });
     expect(summary?.percentage).toBe(50);
     expect(api?.isComplete).toBe(true);
@@ -149,5 +157,90 @@ describe("QuizProvider", () => {
 
   it("throws when used outside a provider", () => {
     expect(() => render(<Consumer />, container)).toThrow("QuizProvider");
+  });
+});
+
+describe("useQuiz with a custom grader", () => {
+  it("waits for a slow grader and reports attempt events", async () => {
+    const local = createLocalGrader(quiz);
+    const pending: (() => void)[] = [];
+    const slow: QuizGrader = {
+      local: false,
+      check: (session, questionId) =>
+        new Promise((resolve) => {
+          pending.push(() => void local.check(session, questionId).then(resolve));
+        }),
+      submit: (session) =>
+        new Promise((resolve) => {
+          pending.push(() => void local.submit(session).then(resolve));
+        }),
+    };
+    const events: QuizEvent[] = [];
+    let slowApi: UseQuizResult | undefined;
+    function SlowHarness(): JSX.Element {
+      slowApi = useQuiz({
+        quiz,
+        persist: false,
+        grader: slow,
+        onEvent: (event) => events.push(event),
+      });
+      return <p>{slowApi.answeredCount}</p>;
+    }
+    await act(async () => {
+      render(<SlowHarness />, container);
+    });
+    expect(events.map((event) => event.type)).toEqual(["attempt-start"]);
+
+    let checking: Promise<GradeResult> | undefined;
+    await act(async () => {
+      checking = slowApi?.check("q1", { type: "single-choice", selectedOptionId: "a" });
+    });
+    expect(slowApi?.grading).toBe(true);
+    expect(slowApi?.getResult("q1")).toBeUndefined();
+    await act(async () => {
+      pending.shift()?.();
+      await checking;
+    });
+    expect(slowApi?.grading).toBe(false);
+    expect(slowApi?.getResult("q1")?.status).toBe("correct");
+
+    let finishing: Promise<AttemptSummary> | undefined;
+    await act(async () => {
+      finishing = slowApi?.finish();
+    });
+    expect(slowApi?.isComplete).toBe(false);
+    await act(async () => {
+      pending.shift()?.();
+      await finishing;
+    });
+    expect(slowApi?.isComplete).toBe(true);
+    expect(slowApi?.score.percentage).toBe(50);
+    expect(events.map((event) => event.type)).toEqual([
+      "attempt-start",
+      "answer-checked",
+      "attempt-finish",
+    ]);
+  });
+
+  it("dispatches page events with a versioned detail", async () => {
+    const { dispatchQuizEvent } = await import("../../src/client");
+    const seen: unknown[] = [];
+    const listener = (event: Event): void => {
+      seen.push((event as CustomEvent).detail);
+    };
+    document.addEventListener("wqf:answer-checked", listener);
+    dispatchQuizEvent({
+      type: "answer-checked",
+      quiz: "hook-quiz",
+      result: {
+        questionId: "q1",
+        type: "single-choice",
+        status: "correct",
+        points: 1,
+        maxPoints: 1,
+      },
+    });
+    document.removeEventListener("wqf:answer-checked", listener);
+    expect(seen).toEqual([expect.objectContaining({ version: 1, type: "answer-checked" })]);
   });
 });

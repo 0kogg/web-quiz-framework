@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  checkQuestion,
-  completeSession,
   createSession,
   getQuestionResult,
-  gradeSession,
+  recordResult,
+  recordSubmission,
   restartSession,
+  sessionScore,
   sessionQuestions,
   setAnswer,
   setCurrentQuestionIndex,
   setDeadline,
   setFeedbackMode as setSessionFeedbackMode,
+  recordIntegrityEvent,
+  type IntegrityEventKind,
+  type IntegrityOutcome,
+  withLocalResults,
   type Answer,
   type AttemptSummary,
   type GradeResult,
@@ -18,6 +22,8 @@ import {
   type SessionState,
 } from "../engine";
 import type { CompiledQuestion, CompiledQuiz, FeedbackMode } from "../schema";
+import { attemptStartEvent, type QuizEvent } from "./events";
+import { createLocalGrader, type QuizGrader } from "./grader";
 import {
   computeContentHash,
   loadFeedbackMode,
@@ -40,6 +46,10 @@ export interface UseQuizOptions {
   seed?: string;
   /** Feedback mode for a fresh attempt (defaults to the saved preference). */
   initialFeedbackMode?: FeedbackMode;
+  /** Where answers are graded; defaults to the in-browser engine. */
+  grader?: QuizGrader;
+  /** Called for each attempt event (also dispatched on `document` by quiz pages). */
+  onEvent?: (event: QuizEvent) => void;
 }
 
 /** Headless quiz state and actions, built on the pure engine. */
@@ -53,7 +63,7 @@ export interface UseQuizResult {
   feedbackMode: FeedbackMode;
   answers: Record<string, Answer>;
   answeredCount: number;
-  /** Aggregate over every presented question (unchecked ones count as zero). */
+  /** Score from the grades received so far (ungraded questions count as unanswered). */
   score: SessionScore;
   isComplete: boolean;
   /** Per-question grade, or `undefined` until that question is checked. */
@@ -67,14 +77,21 @@ export interface UseQuizResult {
    * Grades and locks a question. Pass `answer` to record it in the same step
    * (for example an ordering question checked in its shown order).
    */
-  check: (questionId: string, answer?: Answer) => GradeResult;
+  check: (questionId: string, answer?: Answer) => Promise<GradeResult>;
+  /** True while a check or submission is waiting for the grader. */
+  grading: boolean;
   setFeedbackMode: (mode: FeedbackMode) => void;
   goTo: (index: number) => void;
   next: () => void;
   previous: () => void;
-  finish: (options?: { completedAt?: string }) => AttemptSummary;
+  finish: (options?: { completedAt?: string }) => Promise<AttemptSummary>;
   retry: (seed?: string) => void;
   setDeadline: (deadlineAt: number | undefined) => void;
+  /**
+   * Records an integrity event (`settings.integrity`) and returns what the UI
+   * should do: nothing, warn, or submit.
+   */
+  recordIntegrity: (kind: IntegrityEventKind) => IntegrityOutcome | undefined;
 }
 
 function attemptSeed(): string {
@@ -95,13 +112,27 @@ export function useQuiz({
   storageKey,
   seed,
   initialFeedbackMode,
+  grader: customGrader,
+  onEvent,
 }: UseQuizOptions): UseQuizResult {
   const contentHash = useMemo(() => computeContentHash(quiz), [quiz]);
+  const grader = useMemo(() => customGrader ?? createLocalGrader(quiz), [customGrader, quiz]);
+  const [grading, setGrading] = useState(false);
+  const eventRef = useRef(onEvent);
+  eventRef.current = onEvent;
+  const emit = useCallback((event: QuizEvent): void => {
+    eventRef.current?.(event);
+  }, []);
   const progressStorageKey = storageKey ?? progressKey(quiz.slug);
   const [session, setSession] = useState<SessionState>(() => {
-    const restored = persist
+    const loaded = persist
       ? loadProgress(quiz.slug, quiz, contentHash, storage, progressStorageKey)
       : undefined;
+    // Snapshots saved before grades were stored get them from the local engine.
+    const restored =
+      loaded !== undefined && (customGrader?.local ?? true)
+        ? withLocalResults(loaded, quiz)
+        : loaded;
     return (
       restored ??
       createSession(quiz, {
@@ -112,6 +143,11 @@ export function useQuiz({
     );
   });
 
+  // DOM listeners (integrity events) and auto-submit run between renders:
+  // they read the latest session from this ref.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
   useEffect(() => {
     if (persist) {
       saveProgress(session, storage, progressStorageKey);
@@ -119,20 +155,36 @@ export function useQuiz({
   }, [session, persist, storage, progressStorageKey]);
 
   const questions = useMemo(() => sessionQuestions(session, quiz), [session, quiz]);
-  const score = useMemo(() => gradeSession(session, quiz), [session, quiz]);
+  const score = useMemo(() => sessionScore(session, quiz), [session, quiz]);
+
+  // The first render of an in-progress attempt announces its start.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!started.current && session.status === "in-progress") {
+      started.current = true;
+      emit(attemptStartEvent(quiz, session));
+    }
+  }, [emit, quiz, session]);
 
   const answer = useCallback((questionId: string, value: Answer): void => {
     setSession((state) => setAnswer(state, questionId, value));
   }, []);
 
   const check = useCallback(
-    (questionId: string, value?: Answer): GradeResult => {
+    async (questionId: string, value?: Answer): Promise<GradeResult> => {
       const base = value === undefined ? session : setAnswer(session, questionId, value);
-      const outcome = checkQuestion(base, quiz, questionId);
-      setSession(outcome.state);
-      return outcome.result;
+      setSession(base);
+      setGrading(true);
+      try {
+        const result = await grader.check(base, questionId);
+        setSession((state) => recordResult(state, result));
+        emit({ type: "answer-checked", quiz: quiz.slug, result });
+        return result;
+      } finally {
+        setGrading(false);
+      }
     },
-    [session, quiz],
+    [session, grader, emit, quiz.slug],
   );
 
   const changeFeedbackMode = useCallback((mode: FeedbackMode): void => {
@@ -155,20 +207,53 @@ export function useQuiz({
   }, [quiz]);
 
   const finish = useCallback(
-    (options: { completedAt?: string } = {}): AttemptSummary => {
-      const outcome = completeSession(session, quiz, options);
-      setSession(outcome.state);
-      return outcome.summary;
+    async (options: { completedAt?: string } = {}): Promise<AttemptSummary> => {
+      setGrading(true);
+      try {
+        const current = sessionRef.current;
+        const graded = await grader.submit(current);
+        const outcome = recordSubmission(current, graded, options);
+        setSession(outcome.state);
+        emit({
+          type: "attempt-finish",
+          quiz: quiz.slug,
+          summary: outcome.summary,
+          results: graded.results,
+          ...(outcome.state.integrity === undefined ? {} : { integrity: outcome.state.integrity }),
+        });
+        return outcome.summary;
+      } finally {
+        setGrading(false);
+      }
     },
-    [session, quiz],
+    [grader, emit, quiz.slug],
   );
 
   const retry = useCallback(
     (nextSeed?: string): void => {
       const resolvedSeed = nextSeed ?? attemptSeed();
+      started.current = false;
       setSession((state) => restartSession(state, quiz, resolvedSeed));
     },
     [quiz],
+  );
+
+  const recordIntegrity = useCallback(
+    (kind: IntegrityEventKind): IntegrityOutcome | undefined => {
+      const settings = quiz.settings.integrity;
+      if (settings === undefined) {
+        return undefined;
+      }
+      const current = sessionRef.current;
+      const questionId = sessionQuestions(current, quiz)[current.currentQuestionIndex]?.id;
+      const event = { kind, at: Date.now(), ...(questionId === undefined ? {} : { questionId }) };
+      const outcome = recordIntegrityEvent(current, event, settings);
+      sessionRef.current = outcome.state;
+      setSession(outcome.state);
+      emit({ type: "integrity", quiz: quiz.slug, event, action: outcome.action });
+      return outcome;
+    },
+    [quiz, emit],
   );
 
   const updateDeadline = useCallback((deadlineAt: number | undefined): void => {
@@ -176,13 +261,13 @@ export function useQuiz({
   }, []);
 
   const getResult = useCallback(
-    (questionId: string): GradeResult | undefined => getQuestionResult(session, quiz, questionId),
-    [session, quiz],
+    (questionId: string): GradeResult | undefined => getQuestionResult(session, questionId),
+    [session],
   );
 
   const hasResult = useCallback(
-    (questionId: string): boolean => getQuestionResult(session, quiz, questionId) !== undefined,
-    [session, quiz],
+    (questionId: string): boolean => getQuestionResult(session, questionId) !== undefined,
+    [session],
   );
 
   const isLocked = useCallback(
@@ -207,6 +292,7 @@ export function useQuiz({
     isLocked,
     setAnswer: answer,
     check,
+    grading,
     setFeedbackMode: changeFeedbackMode,
     goTo,
     next,
@@ -214,5 +300,6 @@ export function useQuiz({
     finish,
     retry,
     setDeadline: updateDeadline,
+    recordIntegrity,
   };
 }

@@ -14,7 +14,9 @@ export function countWords(text: string): number {
   return trimmed === "" ? 0 : trimmed.split(/\s+/u).length;
 }
 
-function withinWordBounds(question: LongAnswerQuestion, wordCount: number): boolean {
+type WordBounds = Pick<LongAnswerQuestion, "minWords" | "maxWords">;
+
+function withinWordBounds(question: WordBounds, wordCount: number): boolean {
   if (question.minWords !== undefined && wordCount < question.minWords) {
     return false;
   }
@@ -58,6 +60,25 @@ function matchKeywords(keywords: readonly Keyword[], text: string): KeywordMatch
     }
   }
   return summary;
+}
+
+/**
+ * Whether a written response waits for the learner's self-assessment. Uses
+ * only data a learner already sees, so it works without the answer key.
+ */
+export function needsSelfReview(
+  question: { type: string; gradingMode?: string } & WordBounds,
+  answer: LongAnswerAnswer | undefined,
+): boolean {
+  if (question.type !== "long-answer" || question.gradingMode !== "self-assessment") {
+    return false;
+  }
+  const text = answer?.text ?? "";
+  return (
+    text.trim() !== "" &&
+    withinWordBounds(question, countWords(text)) &&
+    answer?.selfAssessment === undefined
+  );
 }
 
 /**

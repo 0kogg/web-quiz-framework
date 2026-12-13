@@ -2,7 +2,7 @@
 import type { JSX } from "preact";
 import { render } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizApp } from "../../src/client/components/QuizApp";
 import { FlashcardApp } from "../../src/client/components/FlashcardApp";
 import { QuestionView } from "../../src/client/components/questions";
@@ -497,5 +497,63 @@ describe("ResultsView history", () => {
     });
     await mount(<ResultsView quiz={quiz} session={completed} onRetry={() => {}} />);
     expect(loadAttemptHistory("interaction-quiz")).toHaveLength(1);
+  });
+});
+
+describe("integrity mode", () => {
+  const leave = async (): Promise<void> => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lists what is monitored, warns on leaving, and submits at the limit", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-13T10:00:00Z"));
+    const integrityQuiz: CompiledQuiz = {
+      ...quiz,
+      settings: QuizSettingsSchema.parse({
+        integrity: { focusLoss: "submit", maxFocusLoss: 2, blockCopy: true },
+      }),
+    };
+    await mount(<QuizApp quiz={integrityQuiz} />);
+
+    // The intro states the rules before starting, and holds back flashcards.
+    expect(container.textContent).toContain("Integrity mode");
+    expect(container.textContent).toContain("After you leave 2 times");
+    expect(container.textContent).toContain("Copying question text is blocked");
+    expect(buttonByText("Study with flashcards")).toBeUndefined();
+
+    // Nothing is recorded before the quiz starts.
+    await leave();
+    expect(container.textContent).not.toContain("You left the quiz");
+
+    await click(buttonByText("Start quiz")!);
+    await leave();
+    expect(container.textContent).toContain("You left the quiz");
+    expect(container.textContent).toContain("If you leave 1 more time");
+    await click(buttonByText("Return to the quiz")!);
+    expect(container.textContent).not.toContain("You left the quiz");
+
+    // Copying question text is blocked and recorded; a second leave submits.
+    const copy = new Event("copy", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector(".wqf-question-card")?.dispatchEvent(copy);
+    });
+    expect(copy.defaultPrevented).toBe(true);
+    vi.setSystemTime(new Date("2026-12-13T10:00:05Z"));
+    await leave();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Integrity log");
+    expect(container.textContent).toContain("Left the quiz: 2");
+    expect(container.textContent).toContain("Copy attempts: 1");
   });
 });

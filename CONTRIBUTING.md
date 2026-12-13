@@ -64,8 +64,8 @@ Update all affected layers in one change:
 1. `src/schema/` (Zod) and regenerate `schemas/quiz.schema.json` with `npm run schema:export`.
 2. `src/parsers/markdown.ts` (directive/attribute parsing) and `src/parsers/serializer.ts`.
 3. `src/content/compiler.ts` (compile any rich-text field).
-4. `src/engine/` (grading, shuffling, answer validation).
-5. `src/client/components/questions/` (component, accessibility, review rendering).
+4. `src/engine/` (grader in `QUESTION_GRADERS`, answer validator in `ANSWER_VALIDATORS`, shuffling, and the public/answer-key split in `answer-key.ts`).
+5. `src/client/components/questions/` (component in `QUESTION_COMPONENTS`, accessibility, review rendering).
 6. `docs/SCHEMA.md` and `docs/DESIGN.md` (plus `README.md`, `docs/GUIDE.md`, and `docs/LLM.md` if the type list or Markdown syntax changes).
 7. Tests: schema, Markdown/JSON parity, grading edge cases, UI behavior.
 

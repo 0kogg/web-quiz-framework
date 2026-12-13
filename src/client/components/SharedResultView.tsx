@@ -45,6 +45,14 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
           {result.completedAt !== undefined && (
             <p class="wqf-muted">{formatDateTime(result.completedAt)}</p>
           )}
+          {result.integrity !== undefined && (
+            <p class="wqf-muted">
+              {t("integrity.shared", {
+                leaves: result.integrity.leaves,
+                copies: result.integrity.copies,
+              })}
+            </p>
+          )}
           <p class="wqf-results__note">{t("shared.note")}</p>
           <div class="wqf-results__actions">
             <a class="wqf-button wqf-button--primary" href="index.html">

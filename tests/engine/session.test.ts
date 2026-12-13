@@ -126,9 +126,9 @@ describe("answers and checks", () => {
   it("exposes a result only for checked questions", () => {
     const quiz = makeQuiz();
     const state = answeredSession(quiz);
-    expect(getQuestionResult(state, quiz, "q1")).toBeUndefined();
+    expect(getQuestionResult(state, "q1")).toBeUndefined();
     const checked = checkQuestion(state, quiz, "q1").state;
-    expect(getQuestionResult(checked, quiz, "q1")?.status).toBe("correct");
+    expect(getQuestionResult(checked, "q1")?.status).toBe("correct");
   });
 
   it("throws for an unknown question id", () => {

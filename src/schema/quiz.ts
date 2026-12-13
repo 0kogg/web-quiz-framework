@@ -3,6 +3,7 @@ import { COLOR_SCHEMES, StylesheetPathsSchema, THEME_NAMES } from "./config";
 import {
   DIFFICULTIES,
   FEEDBACK_MODES,
+  INTEGRITY_FOCUS_ACTIONS,
   LAYOUTS,
   QUIZ_ID_PATTERN,
   SCHEMA_VERSION,
@@ -12,12 +13,33 @@ import { QuestionSchema } from "./questions";
 export {
   DIFFICULTIES,
   FEEDBACK_MODES,
+  INTEGRITY_FOCUS_ACTIONS,
   LAYOUTS,
   QUIZ_ID_PATTERN,
   resolveQuizSlug,
   SCHEMA_VERSION,
 } from "./constants";
-export type { Difficulty, FeedbackMode, QuizLayout } from "./constants";
+export type { Difficulty, FeedbackMode, IntegrityFocusAction, QuizLayout } from "./constants";
+
+/**
+ * Integrity mode (`settings.integrity`): records leaving the page, leaving
+ * full screen, and copying, as a deterrent. It is not security: a static page
+ * contains its answers (docs/GUIDE.md, "Integrity mode").
+ */
+export const IntegritySettingsSchema = z
+  .object({
+    /** On leaving the page: only record it, warn, or warn and submit at the limit. */
+    focusLoss: z.enum(INTEGRITY_FOCUS_ACTIONS).default("warn"),
+    /** With `focusLoss: "submit"`, the leave that ends the attempt. */
+    maxFocusLoss: z.number().int().min(1).default(3),
+    /** Ask for full screen when the quiz starts; leaving it counts as leaving the page. */
+    fullscreen: z.boolean().default(false),
+    /** Stop copying question text. Pasting is never blocked (assistive tools paste). */
+    blockCopy: z.boolean().default(false),
+  })
+  .strict();
+
+export type IntegritySettings = z.infer<typeof IntegritySettingsSchema>;
 
 /** Behavioral and presentation options (`quiz.settings`). */
 export const QuizSettingsSchema = z
@@ -37,6 +59,8 @@ export const QuizSettingsSchema = z
     timeLimitSeconds: z.number().int().positive().optional(),
     /** How many questions each attempt draws from a named pool (default 1). */
     pools: z.record(z.string(), z.number().int().min(1)).default({}),
+    /** Opt-in integrity mode; off when omitted. */
+    integrity: IntegritySettingsSchema.optional(),
   })
   .strict();
 

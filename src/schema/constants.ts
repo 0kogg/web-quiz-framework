@@ -21,6 +21,10 @@ export type FeedbackMode = (typeof FEEDBACK_MODES)[number];
 export const LAYOUTS = ["paginated", "scroll"] as const;
 export type QuizLayout = (typeof LAYOUTS)[number];
 
+/** What integrity mode does when the learner leaves the quiz page. */
+export const INTEGRITY_FOCUS_ACTIONS = ["log", "warn", "submit"] as const;
+export type IntegrityFocusAction = (typeof INTEGRITY_FOCUS_ACTIONS)[number];
+
 /** The graded question types supported in v1. */
 export const QUESTION_TYPES = [
   "single-choice",

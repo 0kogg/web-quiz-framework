@@ -44,10 +44,12 @@ This file defines the non-negotiable architectural invariants, module boundaries
    - All **question types** (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, `cloze`) must be 100% operable with keyboard only—including reordering items in `ordering` (e.g., move-up/move-down controls, not drag-and-drop only) and pairing items in `matching`.
    - Use semantic HTML (`fieldset`, `legend`, `label`, `button`, `aria-live`, `aria-pressed`, `aria-describedby`) and preserve visible `:focus-visible` indicators.
 
-7. **Respect v1 Scope Boundaries**
-   - Client-side only (no backend, auth, server grading, or leaderboards).
-   - No plugin runtime/registry API in v1.
-   - No WYSIWYG quiz editor in v1.
+7. **Respect Scope Boundaries**
+   - v1 is client-side only (no backend, auth, server grading, or leaderboards) and has no plugin API. Work on the v2 Roadmap in `docs/PLAN.md` may add build-time plugins (Phase 9) and an optional protected mode with a grading server (Phase 10), and nothing beyond what is planned there.
+   - Static, server-free sites remain the default and must keep working in every change. Server code never becomes a requirement for a static build.
+   - Plugins are build-time only: no code loader in the browser.
+   - Grading logic stays pure (§1.2) so the same engine runs in the browser and on a server. UI code never calls grading functions directly; it goes through the `QuizGrader` interface.
+   - No WYSIWYG quiz editor, and no devtools detection or other "anti-cheat" that can't work client-side; integrity mode is described as a deterrent.
    - Do not add unrequested abstractions or speculative future-proofing that breaks simplicity.
 
 ---
@@ -60,8 +62,8 @@ Whenever you modify or extend a core contract, update **all** affected layers to
   1. `src/schema/` (Zod definition + regenerate `schemas/quiz.schema.json`)
   2. `src/parsers/markdown.ts` (directive/attribute parsing) and `src/parsers/serializer.ts` (Markdown output for `convert`)
   3. `src/content/` (compile any new rich-content fields)
-  4. `src/engine/` (grading logic, shuffle handling, validation of answer payloads)
-  5. `src/client/` (question component + accessibility + review rendering)
+  4. `src/engine/` (grader in `QUESTION_GRADERS`, answer validator in `ANSWER_VALIDATORS`, shuffle handling, and the type's public/key split in `answer-key.ts`: every field that grades or reveals the answer belongs in the `AnswerKey`)
+  5. `src/client/` (component in `QUESTION_COMPONENTS` + accessibility + review rendering)
   6. `docs/SCHEMA.md` (canonical JSON + Markdown spec) and `docs/DESIGN.md` (if UX changed); `README.md`, `docs/GUIDE.md`, and `docs/LLM.md` when the type list or Markdown syntax changes
   7. Unit tests covering schema, `.md` parity, grading formulas, and UI behavior
 - **Adding or changing a CLI flag/command**:

@@ -12,6 +12,9 @@ export {
 export type { Rng, PoolMember } from "./shuffle";
 
 export {
+  ANSWER_VALIDATORS,
+  isAnswer,
+  QUESTION_GRADERS,
   gradeCloze,
   gradeLongAnswer,
   gradeMatching,
@@ -25,13 +28,14 @@ export {
   normalizeShortAnswer,
   resolveCorrectOrder,
 } from "./grading";
-export { countWords } from "./grading/long-answer";
+export { countWords, needsSelfReview } from "./grading/long-answer";
 export type {
   Answer,
   ClozeAnswer,
   GradeDetails,
   GradeResult,
   GradeStatus,
+  QuestionGrader,
   LongAnswerAnswer,
   LongAnswerSelfAssessment,
   MatchingAnswer,
@@ -44,11 +48,30 @@ export type {
   TrueFalseAnswer,
 } from "./grading";
 
+export { joinCompiledQuiz, splitCompiledQuiz } from "./answer-key";
+export {
+  INTEGRITY_EVENT_LIMIT,
+  parseIntegrityLog,
+  recordIntegrityEvent,
+  summarizeIntegrity,
+} from "./integrity";
+export type {
+  IntegrityAction,
+  IntegrityEvent,
+  IntegrityEventKind,
+  IntegrityLog,
+  IntegrityOutcome,
+} from "./integrity";
+
 export {
   checkQuestion,
   completeSession,
   createSession,
   getQuestionResult,
+  recordResult,
+  recordSubmission,
+  sessionScore,
+  withLocalResults,
   gradeSession,
   isQuestionLocked,
   remainingSeconds,
@@ -69,6 +92,7 @@ export type {
   CompleteOutcome,
   CompleteSessionOptions,
   CreateSessionOptions,
+  ScoredQuiz,
   SessionScore,
   SessionState,
   SessionStatus,

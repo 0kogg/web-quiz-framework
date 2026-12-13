@@ -217,6 +217,44 @@ The results screen also provides:
 - A **Print / handout** action in the settings menu (renders every question before printing) backed by a dedicated print stylesheet.
 - **Back up progress** and **Restore from backup** in Settings → Saved data. The backup is a JSON file with this site's progress, history, missed questions, flashcard schedule, and preferences, so learners can move to another browser or device. Restoring checks the file first, keeps only recognised entries, and asks before replacing anything. A backup also works on a copy of the site under another base path.
 
+### 6.2 Integrity mode
+
+Set `settings.integrity` on a quiz (see SCHEMA.md §2) to record when a learner leaves the quiz while answering: switching tabs, windows, or apps, leaving full screen, and copying question text.
+
+```json
+"settings": {
+  "integrity": { "focusLoss": "submit", "maxFocusLoss": 3, "fullscreen": true, "blockCopy": true }
+}
+```
+
+- The intro screen lists exactly what is monitored before the quiz starts. Flashcards (which show the answers) are offered only after the attempt.
+- `focusLoss: "warn"` shows a warning each time; `"submit"` also says how many leaves remain and submits the attempt at `maxFocusLoss`; `"log"` only records.
+- The results screen shows an **Integrity log** (counts, and each event with its time and question), and share links include the counts.
+- Pasting is never blocked, because dictation and other assistive tools paste. There is no devtools detection: the known tricks misfire on normal setups and are easy to get around.
+
+**It is a deterrent, not security.** A static quiz page contains its answer key, and a determined learner can read it before starting or use a second device. Use it for classroom practice tests where a visible record and a clear rule are enough. A protected mode that keeps answers on a grading server is on the v2 roadmap (PLAN.md, Phase 10).
+
+### 6.3 Attempt events
+
+Quiz pages dispatch `CustomEvent`s on `document`, so a site can react to attempts (for example, send results to its own endpoint from an `analyticsSnippet`) without changing the framework:
+
+| Event | `detail` (always includes `version: 1`) |
+| --- | --- |
+| `wqf:attempt-start` | `quiz` (slug), `seed`, `questionIds`, `feedbackMode` |
+| `wqf:answer-checked` | `quiz`, `result` (`questionId`, `type`, `status`, `points`, `maxPoints`, `details`) |
+| `wqf:attempt-finish` | `quiz`, `summary` (`score`, `maxScore`, `percentage`, `passed`, `completedAt`), `results`, `integrity` (when on) |
+| `wqf:integrity` | `quiz`, `event` (`kind`, `at`, `questionId`), `action` (`none`, `warn`, `submit`) |
+
+```html
+<script>
+  document.addEventListener("wqf:attempt-finish", (event) => {
+    navigator.sendBeacon("/my-results", JSON.stringify(event.detail));
+  });
+</script>
+```
+
+New fields may be added to a `detail` without changing `version`; removing or changing one bumps it. The events come from the learner's browser, so treat them as reports, not proof.
+
 ## 7. Site Configuration (`quiz.config.json`)
 
 | Field | Default | Purpose |
@@ -323,7 +361,9 @@ export function App({ quiz }) {
 }
 ```
 
-Or call `useQuiz({ quiz })` directly and skip the provider. It returns the session, the presented questions (pools applied), the current index, answers, aggregate score, and the actions `setAnswer`, `check`, `next`, `previous`, `goTo`, `finish`, `retry`, `setFeedbackMode`, and `setDeadline`.
+Or call `useQuiz({ quiz })` directly and skip the provider. It returns the session, the presented questions (pools applied), the current index, answers, the score so far, and the actions `setAnswer`, `check`, `next`, `previous`, `goTo`, `finish`, `retry`, `setFeedbackMode`, `setDeadline`, and `recordIntegrity`.
+
+`check(id)` and `finish()` return promises, because grading goes through a `QuizGrader` (`check` one question, `submit` the attempt). The default, `createLocalGrader(quiz)`, grades in the browser with the engine; pass `useQuiz({ quiz, grader })` (or `<QuizApp grader={…} />`) to grade elsewhere. `grading` is true while the grader is working. Grades are stored in the session as they arrive.
 
 Available entry points:
 
@@ -334,13 +374,14 @@ Available entry points:
 | `web-quiz-framework/schema` | Zod schemas and TypeScript types |
 | `web-quiz-framework/styles.css` | Framework styles (including the theme presets) |
 
-`useQuiz` and the components expect a `CompiledQuiz` payload - the same JSON embedded in a generated page as `wqf-quiz-data`.
+`useQuiz` and the components expect a `CompiledQuiz` payload. A generated page embeds it in two parts, the public quiz (`wqf-quiz-data`) and its answer key (`wqf-quiz-key`); `joinCompiledQuiz(data, key)` from `web-quiz-framework/engine` puts them back together, and `splitCompiledQuiz` takes one apart.
 
 Embedding notes:
 
 - For a one-line embed use `<QuizPlayer quiz={quiz} />`; it renders a compact one-question-at-a-time player with feedback, navigation, and a result summary. The lower-level pieces remain available for fully custom interfaces.
 - `persist` defaults to `true` (attempt progress is saved to `localStorage`); pass `persist: false` for stateless embeds. When several players for the same quiz share a page, give each a distinct `storageKey`.
-- `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` or `hasResult(id)` for that decision - `score.results` always has an entry per presented question, including unchecked ones.
+- `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` or `hasResult(id)` for that decision - `score.results` always has an entry per presented question; ones without a grade yet count as `unanswered`.
+- `onEvent` receives the attempt events described in §6.3.
 - `QuestionView` renders only the question body. Feedback, progress, navigation, and results are separate exports you compose (`QuestionFeedback`, `ResultsView`, …).
 - Import `web-quiz-framework/styles.css` for the default look, then override `--wqf-*` tokens (or use your own markup) for a custom theme.
 

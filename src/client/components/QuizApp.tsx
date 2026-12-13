@@ -1,12 +1,16 @@
 import type { JSX } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { SessionState } from "../../engine";
+import { needsSelfReview, type SessionState } from "../../engine";
 import type { CompiledQuestion, CompiledQuiz, FeedbackMode } from "../../schema";
+import type { QuizEvent } from "../events";
+import type { QuizGrader } from "../grader";
+import { requestFullscreen, useIntegrityMonitor } from "../hooks/useIntegrityMonitor";
 import { useTranslate } from "../i18n";
 import type { StorageLike } from "../storage";
 import { useQuiz } from "../useQuiz";
 import { FlashcardApp } from "./FlashcardApp";
 import { FinishDialog } from "./quiz/FinishDialog";
+import { IntegrityWarning } from "./quiz/IntegrityWarning";
 import { IntroStage } from "./quiz/IntroStage";
 import { FIRST_CONTROL, handleQuestionKeyDown } from "./quiz/keyboard";
 import { Pagination } from "./quiz/Pagination";
@@ -38,6 +42,10 @@ export interface QuizAppProps {
   initialFeedbackMode?: FeedbackMode;
   seed?: string;
   storage?: StorageLike;
+  /** Where answers are graded; defaults to the in-browser engine. */
+  grader?: QuizGrader;
+  /** Receives attempt events (quiz pages also dispatch them on `document`). */
+  onEvent?: (event: QuizEvent) => void;
 }
 
 /**
@@ -52,6 +60,8 @@ export function QuizApp({
   initialFeedbackMode,
   seed,
   storage,
+  grader,
+  onEvent,
 }: QuizAppProps): JSX.Element {
   const t = useTranslate();
   const {
@@ -60,7 +70,6 @@ export function QuizApp({
     currentQuestion,
     answers,
     answeredCount,
-    score,
     getResult,
     isLocked,
     setAnswer,
@@ -70,19 +79,27 @@ export function QuizApp({
     finish,
     retry,
     setDeadline,
-  } = useQuiz({ quiz, initialFeedbackMode, seed, storage });
+    grading,
+    recordIntegrity,
+  } = useQuiz({ quiz, initialFeedbackMode, seed, storage, grader, onEvent });
   const layout = layoutOverride ?? quiz.settings.layout;
   const [stage, setStage] = useState<Stage>(() => {
     if (session.status === "completed") {
       return "results";
     }
-    return quiz.intro !== undefined && showIntro ? "intro" : "answering";
+    // Integrity mode always opens on the intro, which lists what is monitored.
+    const hasIntro = quiz.intro !== undefined || quiz.settings.integrity !== undefined;
+    return hasIntro && showIntro ? "intro" : "answering";
   });
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
   const [flashcardOrigin, setFlashcardOrigin] = useState<Stage>("intro");
   const [printMode, setPrintMode] = usePrintMode();
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [integrityWarning, setIntegrityWarning] = useState<
+    { leaves: number; leavesLeft?: number } | undefined
+  >(undefined);
+  const integrity = quiz.settings.integrity;
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   const panelToggleRef = useRef<HTMLButtonElement>(null);
@@ -93,8 +110,12 @@ export function QuizApp({
   const questionCount = questions.length;
 
   const finishNow = (): void => {
-    finish({ completedAt: new Date().toISOString() });
-    setStage("results");
+    if (grading) {
+      return;
+    }
+    void finish({ completedAt: new Date().toISOString() }).then(() => {
+      setStage("results");
+    });
   };
 
   const remaining = useExamTimer({
@@ -102,6 +123,29 @@ export function QuizApp({
     timeLimit: quiz.settings.timeLimitSeconds,
     running: answering,
     setDeadline,
+  });
+
+  useIntegrityMonitor({
+    settings: integrity,
+    active: answering && session.status === "in-progress",
+    rootRef,
+    onEvent: (kind) => {
+      const outcome = recordIntegrity(kind);
+      if (outcome === undefined || outcome.action === "none") {
+        return;
+      }
+      if (outcome.action === "submit") {
+        // Same as running out of time: submit without the self-review stage.
+        setIntegrityWarning(undefined);
+        setConfirmOpen(false);
+        finishNow();
+        return;
+      }
+      setIntegrityWarning({
+        leaves: outcome.state.integrity?.leaves ?? 0,
+        ...(outcome.leavesLeft === undefined ? {} : { leavesLeft: outcome.leavesLeft }),
+      });
+    },
   });
 
   // Time up: auto-submit and show results.
@@ -196,9 +240,12 @@ export function QuizApp({
   /** Self-assessed essays go through the review stage before results. */
   const handleFinish = (): void => {
     setConfirmOpen(false);
-    const needsReview = score.results
-      .filter((result) => result.status === "needs-self-review")
-      .map((result) => result.questionId);
+    const needsReview = questions
+      .filter((question) => {
+        const answer = answers[question.id];
+        return needsSelfReview(question, answer?.type === "long-answer" ? answer : undefined);
+      })
+      .map((question) => question.id);
     if (needsReview.length > 0) {
       // Freeze the list: confirming one rubric must not unmount the others.
       setReviewQuestionIds(needsReview);
@@ -298,12 +345,21 @@ export function QuizApp({
         quiz={quiz}
         questionCount={questionCount}
         canResume={hasAttemptProgress(session)}
-        onStart={() => setStage("answering")}
+        onStart={() => {
+          if (integrity?.fullscreen === true) {
+            requestFullscreen();
+          }
+          setStage("answering");
+        }}
         onStartOver={() => {
+          if (integrity?.fullscreen === true) {
+            requestFullscreen();
+          }
           retry();
           setStage("answering");
         }}
-        onStudy={() => startFlashcards("intro")}
+        // Flashcards show the answers, so integrity mode offers them only afterwards.
+        onStudy={integrity === undefined ? () => startFlashcards("intro") : undefined}
       />
     );
   } else if (stage === "flashcards") {
@@ -389,6 +445,21 @@ export function QuizApp({
             }}
             onCancel={() => setConfirmOpen(false)}
             onFinish={handleFinish}
+          />
+        )}
+        {integrityWarning !== undefined && (
+          <IntegrityWarning
+            leaves={integrityWarning.leaves}
+            {...(integrityWarning.leavesLeft === undefined
+              ? {}
+              : { leavesLeft: integrityWarning.leavesLeft })}
+            fullscreen={integrity?.fullscreen === true}
+            onReturn={() => {
+              if (integrity?.fullscreen === true) {
+                requestFullscreen();
+              }
+              setIntegrityWarning(undefined);
+            }}
           />
         )}
       </>

@@ -269,4 +269,11 @@
       color: var(--wqf-accent);
     }
   }
+
+  .wqf-integrity-log__events {
+    margin: var(--wqf-space-3) 0 0;
+    padding-inline-start: 1.5em;
+    color: var(--wqf-text-muted);
+    font-size: 0.9375rem;
+  }
 }

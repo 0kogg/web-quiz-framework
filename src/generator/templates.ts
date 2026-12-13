@@ -1,5 +1,6 @@
-import { localeDirection } from "./locales";
 import { createRequire } from "node:module";
+import { splitCompiledQuiz } from "../engine";
+import { localeDirection } from "./locales";
 import type { CompiledQuiz, SiteConfig } from "../schema";
 
 const FRAMEWORK_REPOSITORY = "https://github.com/XxsansxV/web-quiz-framework";
@@ -228,6 +229,19 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
   });
 }
 
+/**
+ * The quiz as two blocks: the public part (`wqf-quiz-data`) and the answer key
+ * (`wqf-quiz-key`), which the page joins at start-up. A protected build (v2)
+ * leaves the key out.
+ */
+function quizDataScripts(quiz: CompiledQuiz): string[] {
+  const split = splitCompiledQuiz(quiz);
+  return [
+    `<script type="application/json" id="wqf-quiz-data">${embedJson(split.quiz)}</script>`,
+    `<script type="application/json" id="wqf-quiz-key">${embedJson(split.key)}</script>`,
+  ];
+}
+
 /** Individual quiz page shell with the compiled quiz payload embedded. */
 export function renderQuizPage(options: QuizPageOptions): string {
   const { site, quiz, assets } = options;
@@ -257,7 +271,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
     body: [
       '<div id="wqf-root" class="wqf-root-mount"></div>',
       uiDataScript(site),
-      `<script type="application/json" id="wqf-quiz-data">${embedJson(quiz)}</script>`,
+      ...quizDataScripts(quiz),
       ...scriptTags(assets.scripts),
       footer(site),
     ],

@@ -1,12 +1,8 @@
 import { resolveQuizSlug } from "../schema/constants";
 import type { FeedbackMode, QuizDocument, QuestionType } from "../schema";
-import {
-  gradeQuestion,
-  roundScore,
-  type Answer,
-  type GradeResult,
-  type LongAnswerSelfAssessment,
-} from "./grading";
+import { gradeQuestion, roundScore, type Answer, type GradeResult } from "./grading";
+import { isAnswer } from "./grading/answers";
+import { parseIntegrityLog, type IntegrityLog } from "./integrity";
 import { selectPoolQuestionIds, shuffleQuestions } from "./shuffle";
 
 export const SESSION_VERSION = 1 as const;
@@ -41,6 +37,14 @@ export interface SessionState {
   selectedQuestionIds: string[];
   /** Epoch milliseconds when the exam countdown ends (exam mode). */
   deadlineAt?: number;
+  /**
+   * Grades received so far, by question id: checked questions while
+   * answering, every presented question once submitted. Stored rather than
+   * recomputed so a remote grader's answers survive a reload.
+   */
+  results?: Record<string, GradeResult>;
+  /** Integrity-mode record of this attempt (`settings.integrity`). */
+  integrity?: IntegrityLog;
   lastAttempt?: AttemptSummary;
   bestScore?: AttemptSummary;
 }
@@ -156,34 +160,72 @@ function findQuestion(quiz: QuizDocument, questionId: string) {
   return question;
 }
 
+/**
+ * Stores a grade for one question and locks it. The grade may come from this
+ * engine or from a remote grader; an already locked question keeps its grade.
+ */
+export function recordResult(state: SessionState, result: GradeResult): SessionState {
+  const questionId = result.questionId;
+  if (isQuestionLocked(state, questionId) && state.results?.[questionId] !== undefined) {
+    return state;
+  }
+  return {
+    ...state,
+    checkedQuestionIds: isQuestionLocked(state, questionId)
+      ? state.checkedQuestionIds
+      : [...state.checkedQuestionIds, questionId],
+    results: { ...state.results, [questionId]: result },
+  };
+}
+
 /** Grades one question immediately and locks it (immediate feedback mode). */
 export function checkQuestion(
   state: SessionState,
   quiz: QuizDocument,
   questionId: string,
 ): CheckOutcome {
+  const stored = state.results?.[questionId];
+  if (isQuestionLocked(state, questionId) && stored !== undefined) {
+    return { state, result: stored };
+  }
   const question = findQuestion(quiz, questionId);
   const result = gradeQuestion(question, state.answers[questionId]);
-  if (isQuestionLocked(state, questionId)) {
-    return { state, result };
-  }
-  return {
-    state: { ...state, checkedQuestionIds: [...state.checkedQuestionIds, questionId] },
-    result,
-  };
+  return { state: recordResult(state, result), result };
 }
 
-/** Result for a checked question, or `undefined` while it is still unchecked. */
+/** Stored grade for a checked (or submitted) question, else `undefined`. */
 export function getQuestionResult(
   state: SessionState,
-  quiz: QuizDocument,
   questionId: string,
 ): GradeResult | undefined {
-  if (!isQuestionLocked(state, questionId)) {
+  if (!isQuestionLocked(state, questionId) && state.status !== "completed") {
     return undefined;
   }
-  const question = findQuestion(quiz, questionId);
-  return gradeQuestion(question, state.answers[questionId]);
+  return state.results?.[questionId];
+}
+
+/**
+ * Fills in grades this engine can compute but the session doesn't hold yet:
+ * checked questions, and every presented question of a completed attempt.
+ * Used for snapshots saved before grades were stored.
+ */
+export function withLocalResults(state: SessionState, quiz: QuizDocument): SessionState {
+  const needed =
+    state.status === "completed"
+      ? sessionQuestions(state, quiz).map((question) => question.id)
+      : state.checkedQuestionIds;
+  const missing = needed.filter((questionId) => state.results?.[questionId] === undefined);
+  if (missing.length === 0) {
+    return state;
+  }
+  const results = { ...state.results };
+  for (const questionId of missing) {
+    const question = quiz.questions.find((candidate) => candidate.id === questionId);
+    if (question !== undefined) {
+      results[questionId] = gradeQuestion(question, state.answers[questionId]);
+    }
+  }
+  return { ...state, results };
 }
 
 export interface SessionScore {
@@ -194,21 +236,44 @@ export interface SessionScore {
   passed: boolean;
 }
 
-/** Grades every question in the quiz and aggregates the attempt score. */
+/** Adds up per-question grades into an attempt score. */
+function aggregate(results: GradeResult[], passingScore: number): SessionScore {
+  const score = roundScore(results.reduce((sum, result) => sum + result.points, 0));
+  const maxScore = roundScore(results.reduce((sum, result) => sum + result.maxPoints, 0));
+  const percentage = maxScore > 0 ? Math.round((score / maxScore) * 10000) / 100 : 0;
+  return { results, score, maxScore, percentage, passed: percentage >= passingScore };
+}
+
+/** Grades every presented question with this engine and aggregates the attempt score. */
 export function gradeSession(state: SessionState, quiz: QuizDocument): SessionScore {
   const results = sessionQuestions(state, quiz).map((question) =>
     gradeQuestion(question, state.answers[question.id]),
   );
-  const score = roundScore(results.reduce((sum, result) => sum + result.points, 0));
-  const maxScore = roundScore(results.reduce((sum, result) => sum + result.maxPoints, 0));
-  const percentage = maxScore > 0 ? Math.round((score / maxScore) * 10000) / 100 : 0;
-  return {
-    results,
-    score,
-    maxScore,
-    percentage,
-    passed: percentage >= quiz.settings.passingScore,
-  };
+  return aggregate(results, quiz.settings.passingScore);
+}
+
+/** The subset of a quiz needed to score stored grades (public data is enough). */
+export interface ScoredQuiz {
+  questions: readonly { id: string; type: QuestionType; points: number }[];
+  settings: { passingScore: number };
+}
+
+/**
+ * The attempt score from stored grades only, without the answer key: a
+ * presented question with no stored grade counts as unanswered.
+ */
+export function sessionScore(state: SessionState, quiz: ScoredQuiz): SessionScore {
+  const results = sessionQuestions(state, quiz).map(
+    (question) =>
+      state.results?.[question.id] ?? {
+        questionId: question.id,
+        type: question.type,
+        status: "unanswered" as const,
+        points: 0,
+        maxPoints: question.points,
+      },
+  );
+  return aggregate(results, quiz.settings.passingScore);
 }
 
 export interface CompleteSessionOptions {
@@ -221,13 +286,24 @@ export interface CompleteOutcome {
   summary: AttemptSummary;
 }
 
-/** Finalizes the attempt, recording `lastAttempt` and updating `bestScore`. */
+/** Finalizes the attempt with this engine's grades (see `recordSubmission`). */
 export function completeSession(
   state: SessionState,
   quiz: QuizDocument,
   options: CompleteSessionOptions = {},
 ): CompleteOutcome {
-  const score = gradeSession(state, quiz);
+  return recordSubmission(state, gradeSession(state, quiz), options);
+}
+
+/**
+ * Finalizes the attempt with a submitted score, from this engine or a remote
+ * grader: stores every grade, records `lastAttempt`, and updates `bestScore`.
+ */
+export function recordSubmission(
+  state: SessionState,
+  score: SessionScore,
+  options: CompleteSessionOptions = {},
+): CompleteOutcome {
   const summary: AttemptSummary = {
     score: score.score,
     maxScore: score.maxScore,
@@ -247,6 +323,7 @@ export function completeSession(
     state: {
       ...state,
       status: "completed",
+      results: Object.fromEntries(score.results.map((result) => [result.questionId, result])),
       lastAttempt: summary,
       ...(bestScore === undefined ? {} : { bestScore }),
     },
@@ -288,62 +365,6 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
 
-function isSelfAssessment(value: unknown): value is LongAnswerSelfAssessment {
-  if (!isRecord(value)) {
-    return false;
-  }
-  if (value["kind"] === "rubric") {
-    return isStringArray(value["checkedCriterionIds"]);
-  }
-  if (value["kind"] === "rating") {
-    return (
-      value["rating"] === "met" ||
-      value["rating"] === "partially-met" ||
-      value["rating"] === "not-met"
-    );
-  }
-  return false;
-}
-
-function isAnswer(value: unknown): value is Answer {
-  if (!isRecord(value)) {
-    return false;
-  }
-  switch (value["type"]) {
-    case "single-choice":
-      return value["selectedOptionId"] === null || typeof value["selectedOptionId"] === "string";
-    case "multi-select":
-      return isStringArray(value["selectedOptionIds"]);
-    case "true-false":
-      return value["selectedBoolean"] === null || typeof value["selectedBoolean"] === "boolean";
-    case "short-answer":
-      return typeof value["text"] === "string";
-    case "long-answer":
-      return (
-        typeof value["text"] === "string" &&
-        (value["selfAssessment"] === undefined || isSelfAssessment(value["selfAssessment"]))
-      );
-    case "ordering":
-      return isStringArray(value["order"]);
-    case "matching": {
-      const matches = value["matches"];
-      return (
-        isRecord(matches) && Object.values(matches).every((entry) => typeof entry === "string")
-      );
-    }
-    case "terminal-output":
-      return value["selectedOptionId"] === null || typeof value["selectedOptionId"] === "string";
-    case "cloze": {
-      const responses = value["responses"];
-      return (
-        isRecord(responses) && Object.values(responses).every((entry) => typeof entry === "string")
-      );
-    }
-    default:
-      return false;
-  }
-}
-
 function parseAttempt(value: unknown): AttemptSummary | undefined {
   if (!isRecord(value)) {
     return undefined;
@@ -365,6 +386,40 @@ function parseAttempt(value: unknown): AttemptSummary | undefined {
     passed,
     ...(completedAt === undefined ? {} : { completedAt }),
   };
+}
+
+const GRADE_STATUSES = new Set([
+  "correct",
+  "partial",
+  "incorrect",
+  "unanswered",
+  "needs-self-review",
+]);
+
+/** Stored grades from a snapshot, kept only for known questions of the same type. */
+function parseResults(
+  value: unknown,
+  questionTypes: ReadonlyMap<string, QuestionType>,
+): Record<string, GradeResult> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const results: Record<string, GradeResult> = {};
+  for (const [questionId, entry] of Object.entries(value)) {
+    if (
+      isRecord(entry) &&
+      entry["questionId"] === questionId &&
+      questionTypes.get(questionId) === entry["type"] &&
+      typeof entry["status"] === "string" &&
+      GRADE_STATUSES.has(entry["status"]) &&
+      typeof entry["points"] === "number" &&
+      typeof entry["maxPoints"] === "number" &&
+      (entry["details"] === undefined || isRecord(entry["details"]))
+    ) {
+      results[questionId] = entry as unknown as GradeResult;
+    }
+  }
+  return Object.keys(results).length > 0 ? results : undefined;
 }
 
 /**
@@ -422,6 +477,8 @@ export function restoreSession(
     restoredSelection.length > 0
       ? restoredSelection
       : quiz.questions.map((question) => question.id);
+  const results = parseResults(snapshot["results"], questionTypes);
+  const integrity = parseIntegrityLog(snapshot["integrity"]);
   const requestedIndex =
     typeof snapshot["currentQuestionIndex"] === "number" &&
     Number.isInteger(snapshot["currentQuestionIndex"])
@@ -445,6 +502,8 @@ export function restoreSession(
     seed,
     selectedQuestionIds,
     ...(deadlineAt === undefined ? {} : { deadlineAt }),
+    ...(results === undefined ? {} : { results }),
+    ...(integrity === undefined ? {} : { integrity }),
     ...history,
   };
 }

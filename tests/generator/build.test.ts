@@ -119,6 +119,7 @@ describe("buildSite", () => {
 
     const quizHtml = readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8");
     expect(quizHtml).toContain('id="wqf-quiz-data"');
+    expect(quizHtml).toContain('id="wqf-quiz-key"');
     expect(quizHtml).toContain("/repo/assets/quiz-");
     expect(quizHtml).not.toContain("katex.min.css");
     expect(quizHtml).toContain("../../assets/media/alpha-quiz/");

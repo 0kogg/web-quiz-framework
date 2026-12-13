@@ -235,6 +235,33 @@ export const EN_MESSAGES = {
   "selfReview.finalize": "Finalize score",
   "selfReview.help": "Confirm a self-assessment for each question to continue.",
 
+  "integrity.title": "Integrity mode",
+  "integrity.rule.focus":
+    "Leaving this page, or switching to another tab, window, or app, is recorded.",
+  "integrity.rule.warn": "You will be warned each time you leave.",
+  "integrity.rule.submit": "After you leave {count} times, the quiz is submitted automatically.",
+  "integrity.rule.fullscreen":
+    "The quiz opens in full screen. Leaving full screen counts as leaving the quiz.",
+  "integrity.rule.copy": "Copying question text is recorded.",
+  "integrity.rule.copyBlocked": "Copying question text is blocked and recorded.",
+  "integrity.rule.flashcards": "Flashcards are available after you finish.",
+  "integrity.warning.title": "You left the quiz",
+  "integrity.warning.body": "Leaving the quiz is recorded ({count} so far).",
+  "integrity.warning.remaining.one":
+    "If you leave 1 more time, the quiz is submitted automatically.",
+  "integrity.warning.remaining.other":
+    "If you leave {count} more times, the quiz is submitted automatically.",
+  "integrity.warning.return": "Return to the quiz",
+  "integrity.warning.fullscreen": "Return to full screen",
+  "integrity.log": "Integrity log",
+  "integrity.leaves": "Left the quiz: {count}",
+  "integrity.fullscreenExits": "Left full screen: {count}",
+  "integrity.copies": "Copy attempts: {count}",
+  "integrity.none": "Nothing was recorded.",
+  "integrity.event.focus-loss": "Left the quiz",
+  "integrity.event.fullscreen-exit": "Left full screen",
+  "integrity.event.copy": "Copied question text",
+  "integrity.shared": "Integrity mode: left the quiz {leaves} times, {copies} copy attempts.",
   "code.copy": "Copy",
   "code.copied": "Copied",
   "code.copyFailed": "Copy failed",

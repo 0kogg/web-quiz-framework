@@ -22,9 +22,25 @@ const BOUNDARIES = {
     packages: ["zod", ...NODE_BUILTINS],
     browser: true,
   },
+  // UI code grades only through the QuizGrader interface (AGENTS.md §1.7),
+  // so a remote grader can replace the in-browser engine.
+  "client/components": {
+    forbid: ["parsers", "content", "generator", "cli"],
+    packages: ["zod", ...NODE_BUILTINS],
+    browser: true,
+    noGrading: true,
+  },
   generator: { forbid: ["client", "cli"] },
   cli: { forbid: ["client"] },
 };
+
+const GRADING_FUNCTIONS = [
+  "gradeQuestion",
+  "gradeSession",
+  "checkQuestion",
+  "completeSession",
+  "QUESTION_GRADERS",
+];
 
 function moduleBoundaries() {
   return Object.entries(BOUNDARIES).map(([module, rule]) => {
@@ -51,8 +67,21 @@ function moduleBoundaries() {
           "Import runtime values from src/schema/constants (Zod-free); use `import type` for types.",
       });
     }
+    if (rule.noGrading === true) {
+      patterns.push({
+        regex: "(^|/)engine(/.*)?$",
+        importNames: GRADING_FUNCTIONS,
+        message: "Grade through QuizGrader (src/client/grader.ts), not the engine directly.",
+      });
+    }
+    const files = [`src/${module}/**/*.{ts,tsx}`];
+    // A more specific entry (client/components) takes its files away from the parent.
+    const nested = Object.keys(BOUNDARIES)
+      .filter((other) => other.startsWith(`${module}/`))
+      .map((other) => `src/${other}/**`);
     return {
-      files: [`src/${module}/**/*.{ts,tsx}`],
+      files,
+      ...(nested.length === 0 ? {} : { ignores: nested }),
       rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns }] },
     };
   });

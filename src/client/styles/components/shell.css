@@ -393,6 +393,25 @@
     border-top: 1px solid var(--wqf-border);
   }
 
+  /* Integrity mode: what is monitored, stated before the quiz starts. */
+  .wqf-integrity-notice {
+    padding: var(--wqf-space-3) var(--wqf-space-4);
+    border: 1px solid color-mix(in srgb, var(--wqf-partial) 45%, var(--wqf-border));
+    border-inline-start: 4px solid var(--wqf-partial);
+    border-radius: var(--wqf-radius-md);
+    background: color-mix(in srgb, var(--wqf-partial) 7%, var(--wqf-surface));
+  }
+
+  .wqf-integrity-notice__title {
+    margin: 0 0 var(--wqf-space-2);
+    font-size: 1rem;
+  }
+
+  .wqf-integrity-notice ul {
+    margin: 0;
+    padding-inline-start: 1.25em;
+  }
+
   .wqf-intro-screen__actions {
     display: flex;
     flex-wrap: wrap;

@@ -18,6 +18,8 @@ export interface SharedResult {
   passed: boolean;
   completedAt?: string;
   results: SharedQuestionResult[];
+  /** Integrity-mode counts, when the quiz uses it. */
+  integrity?: { leaves: number; copies: number };
 }
 
 const HASH_KEY = "wqf-result";
@@ -65,6 +67,19 @@ function isSharedQuestionResult(value: unknown): value is SharedQuestionResult {
   );
 }
 
+function isIntegritySummary(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    Number.isInteger(record["leaves"]) &&
+    Number.isInteger(record["copies"]) &&
+    (record["leaves"] as number) >= 0 &&
+    (record["copies"] as number) >= 0
+  );
+}
+
 /**
  * Validates a decoded payload. Links are built client-side, so a valid shape
  * says nothing about authenticity; the UI labels shared results as unverified.
@@ -84,7 +99,8 @@ function isSharedResult(value: unknown): value is SharedResult {
     typeof record["passed"] === "boolean" &&
     Array.isArray(record["results"]) &&
     record["results"].every(isSharedQuestionResult) &&
-    (record["completedAt"] === undefined || typeof record["completedAt"] === "string")
+    (record["completedAt"] === undefined || typeof record["completedAt"] === "string") &&
+    (record["integrity"] === undefined || isIntegritySummary(record["integrity"]))
   );
 }
 

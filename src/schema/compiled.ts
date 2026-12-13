@@ -143,3 +143,76 @@ export interface CompiledQuiz {
   settings: QuizSettings;
   questions: CompiledQuestion[];
 }
+
+/*
+ * Public data and answer key (docs/ARCHITECTURE.md, "Public data and answer
+ * key"). A `PublicQuiz` holds only what a learner may see before answering;
+ * the `AnswerKey` holds everything that grades or reveals an answer. Static
+ * pages embed both; a protected build (v2) ships only the public part.
+ */
+
+/** Fields moved to the answer key for every question type. */
+type KeyField =
+  | "explanation"
+  | "correctOptionId"
+  | "correctOptionIds"
+  | "correctAnswer"
+  | "acceptedAnswers"
+  | "regexPattern"
+  | "sampleAnswer"
+  | "rubric"
+  | "keywords"
+  | "correctOrder";
+
+type WithoutKey<T> = T extends unknown ? Omit<T, KeyField> : never;
+
+export interface PublicMatchingPair {
+  id: string;
+  left: string;
+}
+
+export type PublicMatchingQuestion = Omit<
+  CompiledMatchingQuestion,
+  "pairs" | "distractors" | "explanation"
+> & {
+  pairs: PublicMatchingPair[];
+  /** Every right-hand value (pair answers and distractors) in a scrambled order. */
+  choices: string[];
+};
+
+export type PublicClozeQuestion = Omit<CompiledClozeQuestion, "blanks" | "explanation"> & {
+  blanks: Omit<CompiledClozeBlank, "acceptedAnswers">[];
+};
+
+/** A question as a learner sees it before answering. Ordering items are scrambled. */
+export type PublicQuestion =
+  | WithoutKey<Exclude<CompiledQuestion, CompiledMatchingQuestion | CompiledClozeQuestion>>
+  | PublicMatchingQuestion
+  | PublicClozeQuestion;
+
+export type PublicQuiz = Omit<CompiledQuiz, "questions"> & { questions: PublicQuestion[] };
+
+interface KeyBase {
+  explanation?: string;
+}
+
+/** The secret part of one question, by type. */
+export type QuestionKey =
+  | (KeyBase & { type: "single-choice" | "terminal-output"; correctOptionId: string })
+  | (KeyBase & { type: "multi-select"; correctOptionIds: string[] })
+  | (KeyBase & { type: "true-false"; correctAnswer: boolean })
+  | (KeyBase & { type: "short-answer"; acceptedAnswers: string[]; regexPattern?: string })
+  | (KeyBase & {
+      type: "long-answer";
+      sampleAnswer?: string;
+      rubric?: CompiledRubricCriterion[];
+      keywords?: CompiledKeyword[];
+    })
+  | (KeyBase & { type: "ordering"; correctOrder: string[] })
+  | (KeyBase & { type: "matching"; rights: Record<string, string> })
+  | (KeyBase & { type: "cloze"; acceptedAnswers: Record<string, string[]> });
+
+export interface AnswerKey {
+  quizSlug: string;
+  questions: Record<string, QuestionKey>;
+}

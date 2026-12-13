@@ -75,8 +75,8 @@ Legend: `- [x]` finished · `- [ ]` unfinished or intentionally not planned.
 
 Intentionally out of scope, kept here as unchecked items for reference (not pending work):
 
-- [ ] **Backend / server-side grading** - no accounts, auth, server databases, hidden answer keys, or global leaderboards.
-- [ ] **Plugin runtime API** - no third-party question-type or theme loader.
+- [ ] **Backend / server-side grading** - no accounts, auth, server databases, hidden answer keys, or global leaderboards. _Planned for v2 as an optional protected mode with a reference grading server (see the v2 Roadmap, Phase 10); static sites stay server-free._
+- [ ] **Plugin runtime API** - no third-party question-type or theme loader. _Planned for v2 as build-time plugins (Phase 9); there will still be no loader in the browser._
 - [ ] **Visual / WYSIWYG editor** - authoring stays file-based with CLI validation.
 - [ ] **LMS integration / tracking** - QTI 2.1 and SCORM 1.2 packages can be exported, but xAPI, completion reporting, and server-side grading are not included.
 - [ ] **Adaptive / branching quizzes** - the framework targets graded assessments.
@@ -289,7 +289,7 @@ A review of performance, architecture, and gaps at `331f26b`, backed by measurem
 - [x] **P2. Nothing stopped it from happening again** (high) - the leak was only found by measuring by hand. **Fix (done):**
   - ESLint `@typescript-eslint/no-import-type-side-effects` requires `import type` for type-only imports.
   - ESLint `@typescript-eslint/no-restricted-imports` in `src/engine/` and `src/client/` rejects `zod` and non-type imports from the schema barrel and its Zod files.
-  - `tests/client/bundle.test.ts` builds both client entries in memory and fails when any Zod module or Zod schema file is bundled, or when a page's gzipped JavaScript exceeds its budget (catalog 22 KB, quiz 36 KB). It was checked to fail with the old import.
+  - `tests/client/bundle.test.ts` builds both client entries in memory and fails when any Zod module or Zod schema file is bundled, or when a page's gzipped JavaScript exceeds its budget (catalog 22 KB, quiz 36 KB, raised to 40 KB in Phase 7). It was checked to fail with the old import.
 - [x] **P3. `wqf dev` rebuilds everything on each save** (low) - a change to one quiz recompiles every quiz (Shiki and KaTeX included) and rebuilds the client bundle; the two-quiz example takes about 1.9 s and grows with each quiz. **Fix (done):** `wqf dev` keeps a `BuildCache` for the session: compiled quizzes keyed by a hash of path and source (pruned each build), and the client bundle per base path. A framework source change drops both, a media change drops compiled quizzes. A warm rebuild of the example takes about 0.02 s instead of 0.12 s in-process.
 
 ### Testing gaps
@@ -309,3 +309,58 @@ A review of performance, architecture, and gaps at `331f26b`, backed by measurem
 - [x] **F1. Offline use** (_scope_) - a service worker that caches the site would let learners study and take quizzes offline, which suits flashcards. **Done:** opt-in `offline: true` writes `sw.js` (`src/generator/service-worker.ts`) with a precache list of every built file (KaTeX woff2 only) and a cache name versioned by the content hash. Pages are network-first with the cache as fallback; assets are cache-first; an update deletes only this site's older caches. Dev builds never install it, and turning the option off unregisters an old worker. The example site enables it, and `tests/e2e/offline.spec.ts` takes a quiz with the network off.
 - [x] **F2. Progress backup and restore** (_scope_) - attempt history exports to JSON/CSV but can't be imported back. **Done:** Settings → Saved data has "Back up progress" and "Restore from backup". A backup (`format: "wqf-backup"`, `version: 1`) holds this site's progress, missed, history, flashcard, and preference keys without the site prefix, so it moves between base paths. Restore checks the size, format, version, each key against an allowlist, and each value, drops anything else, and asks before writing.
 - [x] **F3. Bundled translations** (_scope_) - UI text can only be overridden per site with `messages`. **Done:** `locales/` ships Spanish, French, German, and Arabic, chosen by `locale` (exact tag, then language) with `messages` on top. Right-to-left languages get `dir="rtl"`; the stylesheets use logical properties, arrows flip, and code and math stay left to right. The last hard-coded English (difficulty names, the reorder announcement) moved into messages, and dates follow the page language. A test checks every locale has each English key with the same placeholders.
+
+---
+
+## v2 Roadmap (2026-12-13)
+
+Direction agreed after the architecture review. **Audience:** classroom tests (teachers running graded quizzes for a class), not certification-grade exams; identity checks, lockdown browsers, and audit trails stay out of scope. **Server targets:** both a self-hosted Node server and serverless functions. **Integrity mode** ships in static mode too, as an honestly labelled deterrent.
+
+Static, fully client-side sites stay the default and keep working unchanged in every phase. Phases 7 and 8 stay inside v1's scope; Phases 9 and 10 widen it (AGENTS.md §1.7 records this).
+
+### Phase 7: Groundwork (no scope change)
+
+The four structural limits the review found, fixed without changing what learners see.
+
+- [x] **G1. Split the compiled quiz into public data and an answer key.** `CompiledQuiz` mixes what a learner may see before answering (prompts, options, hints) with what grades it (correct options, accepted answers, rubrics, sample answers, explanations).
+  - `splitCompiledQuiz()` returns a `PublicQuiz` and an `AnswerKey`; `joinCompiledQuiz()` puts them back together. Public ordering items and matching choices come out in a scrambled order, so their order never gives the answer away.
+  - Quiz pages embed the two parts in separate `<script>` blocks (`wqf-quiz-data`, `wqf-quiz-key`), and the page joins them at start-up. Phase 10 simply leaves the key out.
+  - **Done when:** a test proves `join(split(quiz))` grades every answer the same as the original, and that no answer-key value appears in the public part for any question type.
+- [x] **G2. Put an asynchronous grading step between the UI and the engine.** The UI grades by calling the engine directly and recomputes grades on every render.
+  - A `QuizGrader` interface (`check` one question, `submit` the attempt), both returning promises; `createLocalGrader()` wraps the engine. `useQuiz({ grader })` defaults to it.
+  - Grades are stored in the session (`results`) when they arrive instead of being recomputed, and the results screen reads them from there. The engine gains pure `recordResult` / `recordSubmission` steps that a remote grader's answers can go through.
+  - Which essays still need self-review is worked out from public data only.
+  - **Done when:** the whole UI runs through `QuizGrader`, a test swaps in a slow fake grader and the quiz still works, and no component imports a grading function.
+- [x] **G3. One registry per layer for question types (engine and client).** Each layer dispatches question types with its own `switch`. The engine's graders and answer validators, and the client's question components and answer summaries, become typed registries (`satisfies Record<QuestionType, …>`), so adding a type is "add an entry" and the compiler catches a missing one. The parser, serializer, content compiler, and exporters get registries in Phase 9, when the plugin API decides their shape.
+- [x] **G4. Attempt events.** Quiz pages dispatch `wqf:attempt-start`, `wqf:answer-checked`, `wqf:attempt-finish`, and `wqf:integrity` as `CustomEvent`s on `document` (and `useQuiz({ onEvent })` for embedders), with documented, versioned `detail` payloads. Site owners can send results to their own endpoint with an `analyticsSnippet` and no fork.
+
+**As built (Phase 7):** `src/engine/answer-key.ts`; pages embed `wqf-quiz-data` and `wqf-quiz-key`. `src/client/grader.ts` with `createLocalGrader`; `SessionState.results`, `recordResult`, `recordSubmission`, `sessionScore`, `withLocalResults` (fills grades into older snapshots), and `needsSelfReview`. ESLint blocks grading imports in `src/client/components/`. Registries: `QUESTION_GRADERS`, `ANSWER_VALIDATORS` (`grading/answers.ts`), `QUESTION_COMPONENTS`. Events in `src/client/events.ts` (`QUIZ_EVENTS_VERSION = 1`). Breaking for embedders: `useQuiz().check` and `finish` now return promises. Saved progress from earlier versions resets its draft once, because the joined quiz (scrambled ordering items, re-derived matching distractors) has a new content hash; best scores and history are kept. The quiz page budget went from 36 to 40 KB gzipped.
+
+### Phase 8: Integrity mode (client-side, opt-in)
+
+- [x] **I1. `settings.integrity` on a quiz:** `focusLoss` (`"log"`, `"warn"`, or `"submit"`), `maxFocusLoss` (when `"submit"` ends the attempt), `fullscreen` (ask for full screen at the start), and `blockCopy` (stop copying question text). Paste is never blocked, because dictation and assistive tools paste.
+- [x] **I2. Monitoring (client):** while answering, record leaving the page (tab hidden, window blurred), leaving full screen, and copy attempts. The rules (counting, when to warn, when to submit) are pure functions in `src/engine/integrity.ts`, and the log is stored in the session.
+- [x] **I3. Honest UI:** the intro lists what is monitored before the quiz starts, a warning dialog says what happened and how many leaves remain, and the results screen and share links show the integrity log. The docs call it a deterrent: in a static site the answers are in the page, so anyone determined can still cheat.
+- [x] **I4. No devtools detection.** The known tricks (window-size gaps, `debugger` timing) misfire on docked panels, zoom, and slow machines, and are bypassed by opening devtools before the quiz or using a second device. Not built, by decision.
+
+**As built (Phase 8):** `IntegritySettingsSchema` in `src/schema/quiz.ts`, `src/engine/integrity.ts`, `src/client/hooks/useIntegrityMonitor.ts`, and the `IntegrityNotice`, `IntegrityWarning`, and `IntegrityLog` components. Copy events inside inputs and textareas (the learner's own answer) are ignored; a tab switch fires `blur` and `visibilitychange` and is counted once; focus moving into an iframe is not a leave. Documented in GUIDE §6.2 and SCHEMA §2.
+
+### Phase 9: Build-time plugins (v2 scope)
+
+- [ ] **X1. Plugin config:** `wqf.config.js` / `.mjs` (JSON config keeps working) with `plugins: [...]`, each made with `definePlugin({ name, apiVersion, ... })`. Plugins are trusted code, like `analyticsSnippet`, and are bundled at build time: there is no plugin loader in the browser. A plugin API version is checked at load and follows semver separately from the package.
+- [ ] **X2. Hooks and content plugins:** build hooks (after config load, after compile, after emit), remark/rehype plugins added to the content pipeline (a plugin may widen the sanitize allowlist only by declaring it), and client modules that listen to the G4 events.
+- [ ] **X3. Custom question types:** `type: "x-<plugin>:<name>"`, each contributing a Zod schema, Markdown directive parse and serialize, compile, a pure grader (so it also runs on the server), an answer validator, a question component, and a review summary. Requires parser, serializer, content, and exporter registries (finishing G3). JSON Schema output allows the `x-` prefix; `wqf validate` loads plugins.
+- [ ] **X4. UI slots:** named slots (catalog header, intro, results) filled by plugin components.
+- [ ] **X5. Client bundling per site:** with client plugins, the build bundles the client with Vite (cached as in `wqf dev`) instead of copying the prebuilt bundle.
+
+### Phase 10: Protected mode and a reference grading server (v2 scope)
+
+- [ ] **S1. `mode: "protected"` build:** pages embed only the public quiz (G1); answer keys go to a separate `dist-private/` folder that is never deployed to the static host. The build fails if `dist-private` is inside the output folder.
+- [ ] **S2. `web-quiz-framework/server`:** a framework-neutral request handler (Fetch `Request` → `Response`) running the same engine, so one implementation serves a Node server (`wqf serve`) and serverless functions (Cloudflare Workers, Netlify, Vercel). Endpoints:
+  - `POST /attempts` starts an attempt and returns a signed attempt token, the question draw, and the deadline.
+  - `POST /attempts/:id/check` grades one answer (immediate feedback).
+  - `POST /attempts/:id/submit` grades the attempt and returns results, correct answers, and explanations.
+- [ ] **S3. Server owns the attempt:** shuffle seed, pool draw, and timer are decided by the server; late submissions are graded as timed out; integrity events are reported to it.
+- [ ] **S4. Remote grader in the client:** a `createRemoteGrader(endpoint)` that implements G2's interface, plus offline and error states in the UI. Correct answers and explanations appear only after the server returns them.
+- [ ] **S5. Adapters:** storage (in memory by default; SQLite and a key-value store as examples) and auth (none, shared class code, or a signed token from the host site). Classroom features on top: a teacher results export (CSV) per quiz.
+- [ ] **S6. Essays:** self-assessed long answers can't be secured, because the learner marks them. Protected mode offers keyword grading or a "needs teacher review" status that the teacher export shows.

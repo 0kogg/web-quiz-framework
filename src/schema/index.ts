@@ -25,6 +25,13 @@ export type {
   CompiledSingleChoiceQuestion,
   CompiledTerminalOutputQuestion,
   CompiledTrueFalseQuestion,
+  AnswerKey,
+  PublicClozeQuestion,
+  PublicMatchingPair,
+  PublicMatchingQuestion,
+  PublicQuestion,
+  PublicQuiz,
+  QuestionKey,
 } from "./compiled";
 
 export {
@@ -69,10 +76,20 @@ export {
   DIFFICULTIES,
   FEEDBACK_MODES,
   LAYOUTS,
+  INTEGRITY_FOCUS_ACTIONS,
+  IntegritySettingsSchema,
   QUIZ_ID_PATTERN,
   QuizDocumentSchema,
   QuizSettingsSchema,
   resolveQuizSlug,
   SCHEMA_VERSION,
 } from "./quiz";
-export type { Difficulty, FeedbackMode, QuizDocument, QuizLayout, QuizSettings } from "./quiz";
+export type {
+  Difficulty,
+  FeedbackMode,
+  IntegrityFocusAction,
+  IntegritySettings,
+  QuizDocument,
+  QuizLayout,
+  QuizSettings,
+} from "./quiz";

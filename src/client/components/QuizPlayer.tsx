@@ -44,8 +44,8 @@ export function QuizPlayer({
   const question = state.currentQuestion;
   const lastAttempt = state.session.lastAttempt;
 
-  const submit = (): void => {
-    const summary = state.finish({ completedAt: new Date().toISOString() });
+  const submit = async (): Promise<void> => {
+    const summary = await state.finish({ completedAt: new Date().toISOString() });
     onComplete?.(summary);
   };
 
@@ -139,7 +139,7 @@ export function QuizPlayer({
             {t("quiz.previous")}
           </button>
           {isLast ? (
-            <button type="button" class={`wqf-button ${forward}`} onClick={submit}>
+            <button type="button" class={`wqf-button ${forward}`} onClick={() => void submit()}>
               {t("quiz.finish")}
             </button>
           ) : (

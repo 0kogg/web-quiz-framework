@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
+import { IntegrityNotice } from "./IntegrityNotice";
 
 export interface IntroStageProps {
   quiz: CompiledQuiz;
@@ -10,7 +11,8 @@ export interface IntroStageProps {
   canResume: boolean;
   onStart: () => void;
   onStartOver: () => void;
-  onStudy: () => void;
+  /** Opens flashcards; the button is hidden when omitted (integrity mode). */
+  onStudy?: () => void;
 }
 
 /** Title, metadata, rich intro, and Start/Resume, Start over, Flashcards. */
@@ -44,6 +46,9 @@ export function IntroStage({
       {quiz.intro !== undefined && (
         <RichContent html={quiz.intro} class="wqf-intro-screen__content" />
       )}
+      {quiz.settings.integrity !== undefined && (
+        <IntegrityNotice settings={quiz.settings.integrity} />
+      )}
       <div class="wqf-intro-screen__actions">
         <button
           type="button"
@@ -61,13 +66,15 @@ export function IntroStage({
             {t("intro.startOver")}
           </button>
         )}
-        <button
-          type="button"
-          class="wqf-button wqf-button--quiet wqf-button--large"
-          onClick={onStudy}
-        >
-          {t("flashcards.start")}
-        </button>
+        {onStudy !== undefined && (
+          <button
+            type="button"
+            class="wqf-button wqf-button--quiet wqf-button--large"
+            onClick={onStudy}
+          >
+            {t("flashcards.start")}
+          </button>
+        )}
       </div>
     </main>
   );
