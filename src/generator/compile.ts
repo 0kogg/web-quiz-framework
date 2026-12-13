@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { dirname, relative } from "node:path";
-import { compileQuiz, type MediaAsset } from "../content";
+import { compileQuiz, type ExternalReference, type MediaAsset } from "../content";
 import type { Diagnostic } from "../parsers/diagnostics";
 import type { CompiledQuiz } from "../schema";
 import type { LoadedQuiz } from "./discover";
@@ -8,6 +8,8 @@ import type { LoadedQuiz } from "./discover";
 export interface CompiledQuizEntry extends LoadedQuiz {
   compiled: CompiledQuiz;
   assets: MediaAsset[];
+  /** Media URLs on other sites, checked against `externalResources` by the build. */
+  external: ExternalReference[];
 }
 
 type CompileResult = Awaited<ReturnType<typeof compileQuiz>>;
@@ -75,7 +77,12 @@ export async function compileQuizzes(
           path: issue.path,
         });
       }
-      compiled.push({ ...entry, compiled: result.quiz, assets: result.assets });
+      compiled.push({
+        ...entry,
+        compiled: result.quiz,
+        assets: result.assets,
+        external: result.external,
+      });
     } catch (error) {
       diagnostics.push({
         severity: "error",

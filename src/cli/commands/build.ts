@@ -5,6 +5,7 @@ export interface BuildCommandOptions {
   configPath?: string;
   outDir?: string;
   basePath?: string;
+  allowExternalResources?: boolean;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
 }
@@ -26,6 +27,7 @@ export async function runBuild(options: BuildCommandOptions = {}): Promise<numbe
     configPath: options.configPath,
     outDir: options.outDir,
     basePath: options.basePath,
+    allowExternalResources: options.allowExternalResources,
   });
   for (const diagnostic of result.diagnostics) {
     writeError(`${formatDiagnostic(diagnostic)}\n`);

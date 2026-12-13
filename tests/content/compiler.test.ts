@@ -164,6 +164,67 @@ describe("compileQuiz", () => {
     expect(result.assets).toEqual([]);
   });
 
+  it("records remote media and keeps remote images from sending the page address", async () => {
+    const quiz = quizWithPrompt(
+      [
+        "![remote](https://img.example.com/a.png)",
+        "",
+        '<video controls src="//cdn.example.com/v.mp4" poster="https://img.example.com/p.jpg"><track kind="captions" src="https://cdn.example.com/v.vtt" srclang="en"></video>',
+        "",
+        '<audio controls><source src="http://audio.example.com/a.mp3" type="audio/mpeg"></audio>',
+        "",
+        "[a link](https://example.com/page) and ![inline](data:image/png;base64,AAAA)",
+      ].join("\n"),
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.issues).toEqual([]);
+    expect(result.external).toEqual([
+      { url: "https://img.example.com/a.png", element: "img", attribute: "src" },
+      { url: "//cdn.example.com/v.mp4", element: "video", attribute: "src" },
+      { url: "https://img.example.com/p.jpg", element: "video", attribute: "poster" },
+      { url: "https://cdn.example.com/v.vtt", element: "track", attribute: "src" },
+      { url: "http://audio.example.com/a.mp3", element: "source", attribute: "src" },
+    ]);
+    const html = result.quiz.questions[0]?.prompt ?? "";
+    expect(html).toContain(
+      '<img src="https://img.example.com/a.png" alt="remote" referrerpolicy="no-referrer" loading="lazy">',
+    );
+  });
+
+  it("copies a local video poster and caption track", async () => {
+    writeFileSync(join(dir, "poster.png"), "png");
+    writeFileSync(join(dir, "clip.mp4"), "mp4");
+    writeFileSync(join(dir, "clip.vtt"), "WEBVTT");
+    const quiz = quizWithPrompt(
+      '<video controls src="./clip.mp4" poster="./poster.png"><track kind="captions" src="./clip.vtt" srclang="en" label="English" default></video>',
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.issues).toEqual([]);
+    expect(
+      result.assets.map((asset) => asset.targetPath.replace(/^.*\/[0-9a-f]{8}-/, "")).sort(),
+    ).toEqual(["clip.mp4", "clip.vtt", "poster.png"]);
+    const html = result.quiz.questions[0]?.prompt ?? "";
+    expect(html).toMatch(
+      /poster="\.\.\/\.\.\/assets\/media\/content-quiz\/[0-9a-f]{8}-poster\.png"/,
+    );
+    expect(html).toMatch(
+      /<track kind="captions" src="\.\.\/\.\.\/assets\/media\/content-quiz\/[0-9a-f]{8}-clip\.vtt" srclang="en" label="English" default>/,
+    );
+  });
+
+  it("rejects the wrong file types for posters and tracks, and unknown track kinds", async () => {
+    writeFileSync(join(dir, "clip.mp4"), "mp4");
+    writeFileSync(join(dir, "subs.srt"), "1");
+    const quiz = quizWithPrompt(
+      '<video controls poster="./clip.mp4"><track kind="captions" src="./subs.srt"><track kind="evil" src="https://x.example/a.vtt"></video>',
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.issues.map((issue) => issue.code)).toEqual(["E_MEDIA_TYPE", "E_MEDIA_TYPE"]);
+    expect(result.issues[1]?.message).toContain("caption");
+    const html = result.quiz.questions[0]?.prompt ?? "";
+    expect(html).not.toContain("evil");
+  });
+
   describe("media path safety", () => {
     function codes(result: { issues: { code: string }[] }): string[] {
       return result.issues.map((issue) => issue.code);

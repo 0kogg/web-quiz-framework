@@ -30,8 +30,9 @@ Options:
 
 const VALIDATE_USAGE = "Usage: wqf validate <paths...> [--format text|json]";
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
-const BUILD_USAGE = "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /]";
-const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173]";
+const BUILD_USAGE =
+  "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]";
+const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]";
 const INIT_USAGE = "Usage: wqf init [dir]";
 const IMPORT_USAGE = "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>]";
 const EXPORT_USAGE = "Usage: wqf export <quiz.json|quiz.md> --format csv|qti|scorm [-o <path>]";
@@ -118,6 +119,7 @@ async function runBuildCommand(args: readonly string[]): Promise<number> {
         config: { type: "string", short: "c" },
         out: { type: "string", short: "o" },
         base: { type: "string" },
+        "allow-external-resources": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -135,6 +137,7 @@ async function runBuildCommand(args: readonly string[]): Promise<number> {
     configPath: values.config,
     outDir: values.out,
     basePath: values.base,
+    allowExternalResources: values["allow-external-resources"],
   });
 }
 
@@ -149,6 +152,7 @@ async function runDevCommand(args: readonly string[]): Promise<number> {
         out: { type: "string", short: "o" },
         base: { type: "string" },
         port: { type: "string" },
+        "allow-external-resources": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -175,6 +179,7 @@ async function runDevCommand(args: readonly string[]): Promise<number> {
     outDir: values.out,
     basePath: values.base,
     port,
+    allowExternalResources: values["allow-external-resources"],
   });
 }
 

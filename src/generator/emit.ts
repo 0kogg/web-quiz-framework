@@ -6,6 +6,7 @@ import type { MediaAsset } from "../content";
 import type { SiteConfig } from "../schema";
 import { pageAssets, type Manifest } from "./client-assets";
 import { containsKatex, type CompiledQuizEntry } from "./compile";
+import type { CssSource } from "./external";
 import { emitFonts } from "./fonts";
 import { withBase } from "./paths";
 import type { SiteFiles } from "./site-config";
@@ -55,8 +56,8 @@ function toCatalogEntry(entry: CompiledQuizEntry, includeSources: boolean): Cata
 }
 
 /** `@layer wqf-overrides { ... }` around author CSS. */
-function overridesLayer(contents: readonly string[]): string {
-  return `@layer wqf-overrides {\n${contents.map((content) => content.trimEnd()).join("\n")}\n}\n`;
+function overridesLayer(files: readonly CssSource[]): string {
+  return `@layer wqf-overrides {\n${files.map((file) => file.content.trimEnd()).join("\n")}\n}\n`;
 }
 
 export interface EmitSiteOptions {
@@ -67,7 +68,7 @@ export interface EmitSiteOptions {
   manifest: Manifest;
   compiled: readonly CompiledQuizEntry[];
   siteFiles: SiteFiles;
-  quizCustomCss: ReadonlyMap<string, string[]>;
+  quizCustomCss: ReadonlyMap<string, readonly CssSource[]>;
   liveReload?: boolean;
 }
 
@@ -95,7 +96,10 @@ export function emitSite({
 
   const fonts = emitFonts(outDir, basePath, siteFiles.fonts);
   // Fonts first, so the site's customCss can still change the font tokens.
-  const siteStylesheets = fonts.stylesheet === undefined ? [] : [fonts.stylesheet];
+  const siteStylesheets = [
+    ...fonts.remoteStylesheets,
+    ...(fonts.stylesheet === undefined ? [] : [fonts.stylesheet]),
+  ];
   const customStylesheet =
     siteFiles.customCss.length === 0
       ? undefined

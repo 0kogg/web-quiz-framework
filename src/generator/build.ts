@@ -1,10 +1,12 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
+import { FONT_ROLES } from "../schema";
 import { installClientAssets, readManifest } from "./client-assets";
 import { compileQuizzes, type BuildCache } from "./compile";
 import { discoverQuizFiles, loadQuizzes, readQuizCustomCss, uniqueBySlug } from "./discover";
 import { emitSite } from "./emit";
+import { checkExternalResources } from "./external";
 import { BUILD_MARKER, normalizeBasePath, unsafeOutDirReason } from "./paths";
 import { resolveMessages } from "./locales";
 import { writeServiceWorker } from "./service-worker";
@@ -21,6 +23,8 @@ export interface BuildOptions {
   liveReload?: boolean;
   /** Reuse compiled quizzes and the client bundle across builds (`wqf dev`). */
   cache?: BuildCache;
+  /** Allow files from any other site, whatever `externalResources` says (`--allow-external-resources`). */
+  allowExternalResources?: boolean;
 }
 
 export interface BuildResult {
@@ -76,6 +80,24 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
   const quizCustomCss = readQuizCustomCss(loaded, cwd, quizzesDir, diagnostics);
   const compiled = await compileQuizzes(loaded, cwd, quizzesDir, diagnostics, options.cache);
+  const remote = checkExternalResources(
+    {
+      policy: options.allowExternalResources === true ? true : config.externalResources,
+      cwd,
+      configPath: resolve(cwd, options.configPath ?? "quiz.config.json"),
+      quizzes: compiled,
+      stylesheets: [...siteFiles.customCss, ...[...quizCustomCss.values()].flat()],
+      fontStylesheets: FONT_ROLES.flatMap((role) => siteFiles.fonts[role]?.stylesheet ?? []),
+    },
+    diagnostics,
+  );
+  if (config.offline && remote.length > 0) {
+    diagnostics.push({
+      severity: "warning",
+      code: "W_EXTERNAL_OFFLINE",
+      message: `offline is on, but ${remote.length} file(s) come from other sites and will not load offline (first: ${remote[0]})`,
+    });
+  }
   if (hasErrors(diagnostics)) {
     return { ok: false, outDir, quizzes: compiled.length, diagnostics };
   }

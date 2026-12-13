@@ -697,6 +697,102 @@ describe("site fonts", () => {
   });
 });
 
+describe("external resources", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-external-test-"));
+    writeWorkspace(dir, "/repo/");
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({
+        ...alphaQuiz,
+        questions: [
+          {
+            ...alphaQuiz.questions[0],
+            prompt: "Pick one.\n\n![remote](https://img.example.com/a.png)",
+          },
+        ],
+      }),
+    );
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function writeConfig(extra: object): void {
+    const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+    writeFileSync(join(dir, "quiz.config.json"), JSON.stringify({ ...config, ...extra }));
+  }
+
+  it("fails on remote media and stylesheet imports by default", async () => {
+    writeFileSync(
+      join(dir, "custom.css"),
+      ":root {}\n@import url(https://css.example.com/x.css);\n",
+    );
+    writeConfig({ customCss: "./custom.css" });
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(existsSync(join(dir, "dist"))).toBe(false);
+    const errors = result.diagnostics.filter(
+      (diagnostic) => diagnostic.code === "E_EXTERNAL_RESOURCE",
+    );
+    expect(errors.map(({ file, line }) => ({ file, line }))).toEqual([
+      { file: join("quizzes", "alpha.json"), line: undefined },
+      { file: "custom.css", line: 2 },
+    ]);
+    expect(errors[0]?.message).toContain('"externalResources": ["https://img.example.com"]');
+  }, 120_000);
+
+  it("builds when the origins are allowed, and warns that offline will miss them", async () => {
+    writeConfig({
+      offline: true,
+      externalResources: ["https://img.example.com", "https://fonts.example.com"],
+      fonts: {
+        sans: {
+          family: "Remote Sans",
+          stylesheet: "https://fonts.example.com/css?family=Remote+Sans",
+        },
+      },
+    });
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["W_EXTERNAL_OFFLINE"]);
+
+    const page = readFileSync(join(dir, "dist", "quizzes", "alpha-quiz", "index.html"), "utf8");
+    expect(page).toContain('referrerpolicy=\\"no-referrer\\"');
+    const remoteLink = page.indexOf(
+      '<link rel="stylesheet" href="https://fonts.example.com/css?family=Remote+Sans" />',
+    );
+    expect(remoteLink).toBeGreaterThan(0);
+    // The remote @font-face rules load before the token that uses the family.
+    expect(page.indexOf("wqf-fonts-")).toBeGreaterThan(remoteLink);
+  }, 120_000);
+
+  it("blocks a font stylesheet whose origin is not listed", async () => {
+    writeConfig({
+      externalResources: ["https://img.example.com"],
+      fonts: { sans: { family: "Remote Sans", stylesheet: "https://fonts.example.com/css" } },
+    });
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({
+        code: "E_EXTERNAL_RESOURCE",
+        file: "quiz.config.json",
+        path: "fonts",
+      }),
+    ]);
+  }, 120_000);
+
+  it("allows everything with allowExternalResources (--allow-external-resources)", async () => {
+    const result = await buildSite({ cwd: dir, allowExternalResources: true });
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics).toEqual([]);
+  }, 120_000);
+});
+
 describe("offline service worker", () => {
   let dir: string;
 

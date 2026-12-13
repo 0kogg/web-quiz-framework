@@ -5,6 +5,7 @@ export interface DevCommandOptions {
   outDir?: string;
   basePath?: string;
   port?: number;
+  allowExternalResources?: boolean;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
 }
@@ -29,6 +30,7 @@ export async function runDev(options: DevCommandOptions = {}): Promise<number> {
       outDir: options.outDir,
       basePath: options.basePath,
       port: options.port,
+      allowExternalResources: options.allowExternalResources,
     });
   } catch (error) {
     writeError(`wqf dev: ${error instanceof Error ? error.message : String(error)}\n`);

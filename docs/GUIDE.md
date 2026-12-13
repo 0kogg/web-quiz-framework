@@ -158,15 +158,29 @@ Prompts, options, hints, explanations, sample answers, and rubric criteria suppo
 - **GFM**: tables, task lists, strikethrough, autolinks.
 - **Math**: inline `$a^2$` and display `$$\int_0^1 x\,dx$$`.
 - **Code**: fenced blocks with syntax highlighting (Shiki).
-- **Media**: `![alt](./assets/diagram.png)`, plus raw `<audio>`, `<video>`, and `<source>` elements.
+- **Media**: `![alt](./assets/diagram.png)`, plus raw `<audio>`, `<video>` (with an optional `poster` image), `<source>`, and `<track>` (captions) elements.
 
 ```markdown
 ![Pipeline diagram](./assets/pipeline.png)
 
-<video controls src="./assets/demo.mp4"></video>
+<video controls src="./assets/demo.mp4" poster="./assets/demo.png">
+  <track kind="captions" src="./assets/demo.vtt" srclang="en" label="English" default>
+</video>
 ```
 
-Relative media paths resolve against the quiz file's directory and must stay inside `quizzesDir` (a shared `quizzes/assets/` folder is fine). Only image, audio, video, and caption files (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `mp3`, `ogg`, `oga`, `wav`, `m4a`, `mp4`, `m4v`, `webm`, `ogv`, `vtt`) are accepted. Files are content-hashed, copied into the output site, and rewritten automatically. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
+Relative media paths resolve against the quiz file's directory and must stay inside `quizzesDir` (a shared `quizzes/assets/` folder is fine). Only image, audio, video, and caption files (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `mp3`, `ogg`, `oga`, `wav`, `m4a`, `mp4`, `m4v`, `webm`, `ogv`, `vtt`) are accepted; a `poster` must be an image and a `<track>` a WebVTT (`.vtt`) file. Give every video with speech a captions track. Files are content-hashed, copied into the output site, and rewritten automatically.
+
+### Files from other sites
+
+By default the build **fails** when a page would load a file from another site: a remote image, audio, video, poster, or caption URL in a quiz, an `@import` or `url()` in `customCss`, or a remote font stylesheet (`E_EXTERNAL_RESOURCE`, naming the file and the URL). Self-hosted files keep readers' IP addresses away from third parties, work offline, and don't disappear when the other site changes. Ordinary links (`[text](https://…)`) are not affected.
+
+To allow remote files, list the sites in `quiz.config.json`:
+
+```json
+"externalResources": ["https://upload.wikimedia.org", "https://fonts.googleapis.com", "https://fonts.gstatic.com"]
+```
+
+An entry is an origin (scheme, host, and port, no path), and only exact matches are allowed. `"externalResources": true` allows every site, and `wqf build --allow-external-resources` (or `wqf dev --allow-external-resources`) does the same for one build. Remote images get `referrerpolicy="no-referrer"` (the other site isn't told which page linked them) and `loading="lazy"`. With `offline` on, the build warns that remote files won't be available offline. `wqf validate` checks the schema only, so it doesn't report remote files. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
 
 ### Question pools, variants & exam mode
 
@@ -277,7 +291,8 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
 | `offline` | `false` | Install a service worker so the site works offline after the first visit (see §9.1) |
-| `fonts` | `{}` | Self-hosted or installed fonts for body text, headings, and code (see §8.2) |
+| `externalResources` | `false` | Files from other sites the pages may load: `false`, `true`, or a list of origins (see §5, "Files from other sites") |
+| `fonts` | `{}` | Self-hosted, installed, or remote fonts for body text, headings, and code (see §8.2) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 
@@ -350,7 +365,16 @@ The build copies each file to `assets/fonts/` with a content hash in its name, w
 
 Check a font's licence allows self-hosting (open fonts such as those on [Fontsource](https://fontsource.org/) do). The family name only accepts letters, digits, spaces, `_`, `.`, and `-`.
 
-**Remote fonts** (Google Fonts and similar) are not a `fonts` option: every page view would send readers' IP addresses to the font host, and the site would lose them offline. Download the files instead (Fontsource, or [google-webfonts-helper](https://gwfh.mranftl.com/fonts)). If you accept those costs, an `@import url("https://…")` at the top of a `customCss` file still works.
+**Remote fonts** (Google Fonts and similar): set `stylesheet` to the provider's CSS URL and allow both the stylesheet's site and the one serving the font files in `externalResources`:
+
+```json
+"externalResources": ["https://fonts.googleapis.com", "https://fonts.gstatic.com"],
+"fonts": {
+  "sans": { "family": "Inter", "stylesheet": "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" }
+}
+```
+
+Every page view then sends readers' IP addresses to the font host, and the fonts are missing offline, so self-hosting is better when you can: download the files from Fontsource or [google-webfonts-helper](https://gwfh.mranftl.com/fonts). The build checks the stylesheet's URL, not the font URLs inside it.
 
 ### 8.3 Static Fallbacks & Sharing
 
@@ -425,6 +449,7 @@ A generated TypeDoc reference for all three entry points is available with `npm 
 wqf build                       # dist/ with base path "/"
 wqf build --base /my-quizzes/    # deploy under a subpath
 wqf build -o public             # custom output directory
+wqf build --allow-external-resources   # allow files from other sites for this build (§5)
 ```
 
 Upload `dist/` to GitHub Pages, Netlify, Cloudflare Pages, S3, or any static host. For a GitHub Pages project site at `https://user.github.io/my-repo/`, set `basePath` (or `--base`) to `/my-repo/`.

@@ -17,8 +17,33 @@ describe("SiteConfigSchema", () => {
       messages: {},
       includeSources: false,
       offline: false,
+      externalResources: false,
       fonts: {},
     });
+  });
+
+  it("validates externalResources and font stylesheets", () => {
+    const accepts = (value: object): boolean => SiteConfigSchema.safeParse(value).success;
+    expect(accepts({ externalResources: true })).toBe(true);
+    expect(
+      accepts({ externalResources: ["https://images.example.com", "http://localhost:8080/"] }),
+    ).toBe(true);
+    expect(accepts({ externalResources: [] })).toBe(false);
+    expect(accepts({ externalResources: ["https://images.example.com/path"] })).toBe(false);
+    expect(accepts({ externalResources: ["images.example.com"] })).toBe(false);
+    expect(accepts({ externalResources: ["ftp://files.example.com"] })).toBe(false);
+    expect(accepts({ externalResources: "all" })).toBe(false);
+
+    const stylesheet = "https://fonts.googleapis.com/css2?family=Inter&display=swap";
+    expect(accepts({ fonts: { sans: { family: "Inter", stylesheet } } })).toBe(true);
+    expect(
+      accepts({
+        fonts: { sans: { family: "Inter", stylesheet: "http://fonts.example.com/a.css" } },
+      }),
+    ).toBe(false);
+    expect(accepts({ fonts: { sans: { family: "Inter", stylesheet: "./fonts.css" } } })).toBe(
+      false,
+    );
   });
 
   it("validates fonts", () => {

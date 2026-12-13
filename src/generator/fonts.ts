@@ -20,6 +20,8 @@ const FALLBACKS: Record<FontRole, string> = {
 const PRELOADED_ROLES: ReadonlySet<FontRole> = new Set(["sans", "heading"]);
 
 export interface FontAssets {
+  /** Remote font stylesheets (`fonts.*.stylesheet`), linked before {@link stylesheet}. */
+  remoteStylesheets: string[];
   /** URL of the generated `@font-face` stylesheet, if any font is configured. */
   stylesheet?: string;
   /** Font file URLs for `<link rel="preload" as="font">`. */
@@ -52,10 +54,14 @@ export function emitFonts(
   const faces: string[] = [];
   const tokens: string[] = [];
   const preloads: string[] = [];
+  const remoteStylesheets: string[] = [];
   for (const role of FONT_ROLES) {
     const font = fonts[role];
     if (font === undefined) {
       continue;
+    }
+    if (font.stylesheet !== undefined && !remoteStylesheets.includes(font.stylesheet)) {
+      remoteStylesheets.push(font.stylesheet);
     }
     tokens.push(`    --wqf-font-${role}: "${font.family}", ${FALLBACKS[role]};`);
     font.files.forEach((file, index) => {
@@ -74,12 +80,12 @@ export function emitFonts(
     });
   }
   if (tokens.length === 0) {
-    return { preloads: [] };
+    return { remoteStylesheets, preloads: [] };
   }
 
   const css = `${faces.join("\n\n")}${faces.length === 0 ? "" : "\n\n"}@layer wqf-overrides {\n  :root {\n${tokens.join("\n")}\n  }\n}\n`;
   const hash = createHash("sha256").update(css).digest("hex").slice(0, 8);
   const fileName = `wqf-fonts-${hash}.css`;
   writeFileSync(join(outDir, "assets", fileName), css);
-  return { stylesheet: withBase(basePath, `assets/${fileName}`), preloads };
+  return { remoteStylesheets, stylesheet: withBase(basePath, `assets/${fileName}`), preloads };
 }

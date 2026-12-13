@@ -27,6 +27,8 @@ const WATCHED_EXTENSIONS = new Set([
   ".ts",
   ".tsx",
   ".html",
+  ".woff2",
+  ".woff",
   ...MEDIA_EXTENSIONS,
 ]);
 

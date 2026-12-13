@@ -1,5 +1,5 @@
 export { isInsideDirectory, MEDIA_EXTENSIONS, rehypeMediaAssets } from "./assets";
-export type { MediaAsset, MediaAssetIssue, MediaAssetOptions } from "./assets";
+export type { ExternalReference, MediaAsset, MediaAssetIssue, MediaAssetOptions } from "./assets";
 
 export { compileQuiz, compileRichText } from "./compiler";
 export type { CompileQuizOptions, CompileQuizResult } from "./compiler";

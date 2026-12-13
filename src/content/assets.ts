@@ -9,6 +9,13 @@ export interface MediaAsset {
   targetPath: string;
 }
 
+/** A media URL on another site; the generator decides whether it is allowed. */
+export interface ExternalReference {
+  url: string;
+  element: "img" | "audio" | "video" | "source" | "track";
+  attribute: "src" | "poster";
+}
+
 export interface MediaAssetIssue {
   /** Defaults to `"error"`. */
   severity?: "error" | "warning";
@@ -31,9 +38,20 @@ export interface MediaAssetOptions {
   mediaUrlBase: string;
   assets: MediaAsset[];
   issues: MediaAssetIssue[];
+  /** Collects media URLs that point at other sites. */
+  external?: ExternalReference[];
 }
 
-const MEDIA_TAGS = new Set(["img", "audio", "video", "source"]);
+type MediaTag = ExternalReference["element"];
+/** The URL attributes of each media element. */
+const MEDIA_ATTRIBUTES: Record<MediaTag, readonly ExternalReference["attribute"][]> = {
+  img: ["src"],
+  audio: ["src"],
+  video: ["src", "poster"],
+  source: ["src"],
+  track: ["src"],
+};
+const isMediaTag = (tag: string): tag is MediaTag => Object.hasOwn(MEDIA_ATTRIBUTES, tag);
 /** File types that may be copied into the site as media. */
 export const MEDIA_EXTENSIONS = new Set([
   ".png",
@@ -56,6 +74,11 @@ export const MEDIA_EXTENSIONS = new Set([
 ]);
 /** Absolute URLs, protocol-relative URLs, and fragments are left untouched. */
 const EXTERNAL_URL = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
+/** URLs the browser fetches from another site. */
+const REMOTE_URL = /^(?:https?:)?\/\//i;
+/** File types allowed for a poster image and a caption track. */
+const POSTER_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
+const TRACK_EXTENSIONS = new Set([".vtt"]);
 
 function splitUrlSuffix(url: string): [path: string, suffix: string] {
   const index = url.search(/[?#]/);
@@ -79,10 +102,25 @@ export function isInsideDirectory(root: string, path: string): boolean {
 
 function resolveMediaElement(
   element: Extract<RootContent, { type: "element" }>,
+  tag: MediaTag,
+  attribute: ExternalReference["attribute"],
   options: MediaAssetOptions,
 ): void {
-  const src = element.properties?.["src"];
-  if (typeof src !== "string" || src === "" || EXTERNAL_URL.test(src)) {
+  const src = element.properties[attribute];
+  if (typeof src !== "string" || src === "") {
+    return;
+  }
+  if (REMOTE_URL.test(src.trim())) {
+    options.external?.push({ url: src.trim(), element: tag, attribute });
+    if (tag === "img") {
+      // Do not tell the other site which quiz page the reader is on, and
+      // only fetch images the reader scrolls to.
+      element.properties["referrerPolicy"] = "no-referrer";
+      element.properties["loading"] = "lazy";
+    }
+    return;
+  }
+  if (EXTERNAL_URL.test(src)) {
     return;
   }
 
@@ -97,10 +135,16 @@ function resolveMediaElement(
     return;
   }
   const absolute = resolve(options.sourceDir, decoded);
-  if (!MEDIA_EXTENSIONS.has(extname(absolute).toLowerCase())) {
+  const allowedExtensions =
+    tag === "track"
+      ? TRACK_EXTENSIONS
+      : attribute === "poster"
+        ? POSTER_EXTENSIONS
+        : MEDIA_EXTENSIONS;
+  if (!allowedExtensions.has(extname(absolute).toLowerCase())) {
     options.issues.push({
       code: "E_MEDIA_TYPE",
-      message: `Unsupported media file type: "${src}" (allowed: ${[...MEDIA_EXTENSIONS].join(", ")})`,
+      message: `Unsupported ${tag === "track" ? "caption" : attribute === "poster" ? "poster" : "media"} file type: "${src}" (allowed: ${[...allowedExtensions].join(", ")})`,
       path: `media:${src}`,
     });
     return;
@@ -144,12 +188,14 @@ function resolveMediaElement(
     });
   }
 
-  element.properties["src"] = `${options.mediaUrlBase}${targetName}${suffix}`;
+  element.properties[attribute] = `${options.mediaUrlBase}${targetName}${suffix}`;
 }
 
 function visit(node: Root | RootContent, options: MediaAssetOptions): void {
-  if (node.type === "element" && MEDIA_TAGS.has(node.tagName)) {
-    resolveMediaElement(node, options);
+  if (node.type === "element" && isMediaTag(node.tagName)) {
+    for (const attribute of MEDIA_ATTRIBUTES[node.tagName]) {
+      resolveMediaElement(node, node.tagName, attribute, options);
+    }
   }
   if ("children" in node) {
     for (const child of node.children) {
@@ -159,9 +205,11 @@ function visit(node: Root | RootContent, options: MediaAssetOptions): void {
 }
 
 /**
- * Rehype plugin: discovers relative media references, validates that the files
- * exist, records copy operations, and rewrites `src` to hashed site-relative
- * URLs. Runs before sanitization so the final tree is still sanitized.
+ * Rehype plugin: discovers relative media references (`src`, and a video's
+ * `poster`), validates that the files exist, records copy operations, and
+ * rewrites them to hashed site-relative URLs. Remote URLs are collected in
+ * `external` and left as they are. Runs before sanitization so the final tree
+ * is still sanitized.
  */
 export function rehypeMediaAssets(options: MediaAssetOptions) {
   return (tree: Root): void => {

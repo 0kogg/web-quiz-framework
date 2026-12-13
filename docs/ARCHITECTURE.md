@@ -130,8 +130,8 @@ Commands:
 - `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
 - `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
 - `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
-- `wqf build [-c quiz.config.json] [-o dist] [--base /]`: Builds the complete static site.
-- `wqf dev [-c quiz.config.json] [--port 4173]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
+- `wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]`: Builds the complete static site. The flag allows files from other sites for this build, whatever `externalResources` says.
+- `wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
 - `wqf init [dir]`: Scaffolds a starter workspace (`quiz.config.json`, sample `.json` and `.md` quizzes, optional `styles/custom.css`).
 
 ---
@@ -346,13 +346,14 @@ dist/
 
 ### Build-Time XSS Defense
 Because quizzes are authored in Markdown/JSON (potentially from external or LLM-generated sources) and rendered as compiled HTML, `src/content/` **always** runs `rehype-sanitize` as the final rehype plugin:
-- **Allowed**: Standard semantic text, GFM tables (plus the build's own `div.wqf-table-scroll` wrapper; no other `div` class survives), lists, blockquotes, KaTeX MathML/HTML classes, KaTeX's inline `<svg>`/`<path>`/`<line>` (geometry attributes only), Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
+- **Allowed**: Standard semantic text, GFM tables (plus the build's own `div.wqf-table-scroll` wrapper; no other `div` class survives), lists, blockquotes, KaTeX MathML/HTML classes, KaTeX's inline `<svg>`/`<path>`/`<line>` (geometry attributes only), Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>` (plus `loading="lazy"` and `referrerpolicy="no-referrer"`, which the build sets on remote images), `<audio>`, `<video>` (with `poster`), `<source>`, `<track>` (`kind` limited to subtitles, captions, descriptions, chapters) (with `https:`, `http:`, or relative `./`/`../` URLs).
 - **Stripped**: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, inline `on*` event handlers, `javascript:` / `vbscript:` URLs, and arbitrary HTML attributes.
 - **Inline styles**: only the declarations KaTeX and Shiki emit are kept (`--shiki-*`, colors, sizes, small offsets, borders, and `position: relative`), so content cannot use `position: fixed`, `z-index`, `transform`, or large offsets to cover the page.
 
 ### Build-Time File Safety
 Quiz files may come from untrusted sources, so the build never reads or publishes files outside the project:
 - Media and per-quiz `customCss` must resolve inside `quizzesDir`; per-quiz and site `customCss` must be `.css` files.
+- **Files from other sites** (`src/generator/external.ts`): the content compiler collects remote media URLs (`src`, `poster`) instead of judging them, so cached compiles stay valid when the setting changes; the build checks them, every `url()`/`@import`/`image-set()` URL in site and per-quiz `customCss` (a small scanner that skips comments and strings), and remote font stylesheets against `externalResources` (`false` by default, `true`, or an origin list; `--allow-external-resources` overrides it). Anything not allowed fails with `E_EXTERNAL_RESOURCE`. `analyticsSnippet` is trusted owner code and is not checked.
 - `wqf build` deletes and recreates `outDir`. It refuses (`E_UNSAFE_OUT_DIR`) when `outDir` is the filesystem root or home directory, contains the working directory, config directory, or `quizzesDir`, or is a non-empty directory not created by an earlier build (marked with a `.wqf-build` file).
 
 ### Client-Side Persistence (`localStorage`)

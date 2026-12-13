@@ -4,13 +4,29 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
-- **Fonts** (`fonts` in `quiz.config.json`): self-hosted `.woff2`/`.woff` files, or installed fonts, for body text, headings, and code. The build copies them with hashed names, writes the `@font-face` rules, preloads the main ones, and caches them offline (GUIDE §8.2). New `--wqf-font-heading` token (defaults to the body font).
-- GUIDE §8.3 and §8.4 were §8.2 and §8.3.
-- **Fixed:** a site built without `offline` removed the service worker of a parent site on the same origin (for example `/fr/` removing the one for `/`). It now removes only a worker registered for its own base path.
+### Upgrading
+
+- **Files from other sites fail the build by default.** A remote image, audio, video, poster, or caption URL in a quiz, or an `@import`/`url()` to another site in `customCss`, now stops `wqf build` with `E_EXTERNAL_RESOURCE`. Download the files into the site, or allow their origins with `"externalResources": ["https://…"]` (or `true`) in `quiz.config.json`, or build with `--allow-external-resources` (GUIDE §5).
+- GUIDE §8.2 is now "Fonts"; the former §8.2 and §8.3 are §8.3 and §8.4.
+
+### Added
+
+- **Fonts** (`fonts` in `quiz.config.json`): self-hosted `.woff2`/`.woff` files, installed fonts, or a remote font stylesheet (`stylesheet`, needs `externalResources`) for body text, headings, and code. The build copies font files with hashed names, writes the `@font-face` rules, preloads the main ones, and caches them offline (GUIDE §8.2). New `--wqf-font-heading` token (defaults to the body font).
+- `externalResources` config field and `--allow-external-resources` for `wqf build` and `wqf dev`. Allowed remote images get `referrerpolicy="no-referrer"` and `loading="lazy"`; offline builds warn about remote files.
+- `<track>` caption files for audio and video.
 - Examples: an integrity-mode classroom quiz (`examples/quizzes/integrity.md`), and French and Arabic (right-to-left) builds of the example site at `/fr/` and `/ar/` on the demo, with browser tests for both.
-- `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
+- README "API Stability" section, and this changelog.
 - The package smoke test (`npm run test:package`) also builds a translated, offline-enabled site from the installed package.
-- README: "API Stability" section. This changelog.
+
+### Changed
+
+- `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
+
+### Fixed
+
+- A local `poster` image on a `<video>` was not copied into the site, so it never showed.
+- A site built without `offline` removed the service worker of a parent site on the same origin (for example `/fr/` removing the one for `/`). It now removes only a worker registered for its own base path.
+- `wqf dev` now rebuilds when a font file changes.
 
 ## 0.7.0 - 2026-12-13
 

@@ -23,7 +23,12 @@ import {
   type Question,
   type QuizDocument,
 } from "../schema";
-import { rehypeMediaAssets, type MediaAsset, type MediaAssetIssue } from "./assets";
+import {
+  rehypeMediaAssets,
+  type ExternalReference,
+  type MediaAsset,
+  type MediaAssetIssue,
+} from "./assets";
 import { wqfSanitizeSchema } from "./sanitize";
 import { rehypeTableScroll } from "./tables";
 
@@ -42,6 +47,8 @@ export interface CompileQuizResult {
   quiz: CompiledQuiz;
   assets: MediaAsset[];
   issues: MediaAssetIssue[];
+  /** Media URLs on other sites (images, audio, video, posters, caption tracks). */
+  external: ExternalReference[];
 }
 
 interface RichTextCompiler {
@@ -373,6 +380,7 @@ export async function compileQuiz(
   const quizSlug = options.quizSlug ?? resolveQuizSlug(quiz);
   const assets: MediaAsset[] = [];
   const issues: MediaAssetIssue[] = [];
+  const external: ExternalReference[] = [];
   const warnedLanguages = new Set<string>();
   const languages = collectCodeLanguages(quiz).filter(isKnownLanguage);
   const shikiLangs = [...languages, "text"] as NonNullable<RehypeShikiOptions["langs"]>;
@@ -409,6 +417,7 @@ export async function compileQuiz(
       mediaUrlBase: options.mediaUrlBase ?? `../../assets/media/${quizSlug}/`,
       assets,
       issues,
+      external,
     })
     .use(rehypeTableScroll)
     .use(rehypeSanitize, wqfSanitizeSchema)
@@ -445,5 +454,6 @@ export async function compileQuiz(
     },
     assets,
     issues,
+    external,
   };
 }

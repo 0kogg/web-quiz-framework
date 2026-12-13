@@ -5,6 +5,7 @@ import type { Diagnostic } from "../parsers/diagnostics";
 import { parseQuizJson } from "../parsers/json";
 import { parseQuizMarkdown } from "../parsers/markdown";
 import { resolveQuizSlug, type QuizDocument } from "../schema";
+import type { CssSource } from "./external";
 import { toPathList } from "./paths";
 
 export interface LoadedQuiz {
@@ -126,15 +127,15 @@ export function readQuizCustomCss(
   cwd: string,
   quizzesDir: string,
   diagnostics: Diagnostic[],
-): Map<string, string[]> {
-  const quizCustomCss = new Map<string, string[]>();
+): Map<string, CssSource[]> {
+  const quizCustomCss = new Map<string, CssSource[]>();
   for (const entry of loaded) {
     const cssFiles = toPathList(entry.quiz.customCss);
     if (cssFiles.length === 0) {
       continue;
     }
     const displayPath = relative(cwd, entry.file) || entry.file;
-    const contents: string[] = [];
+    const contents: CssSource[] = [];
     for (const cssFile of cssFiles) {
       const quizCssPath = resolve(dirname(entry.file), cssFile);
       if (extname(quizCssPath).toLowerCase() !== ".css") {
@@ -165,7 +166,7 @@ export function readQuizCustomCss(
         continue;
       }
       try {
-        contents.push(readFileSync(quizCssPath, "utf8"));
+        contents.push({ path: quizCssPath, content: readFileSync(quizCssPath, "utf8") });
       } catch (error) {
         diagnostics.push({
           severity: "error",

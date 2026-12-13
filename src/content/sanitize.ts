@@ -91,6 +91,7 @@ export const wqfSanitizeSchema: Schema = {
     "figcaption",
     "audio",
     "video",
+    "track",
     // KaTeX draws radicals, wide accents, and stretchy arrows with inline SVG.
     // Only these shapes, with geometry attributes, are allowed.
     "svg",
@@ -116,10 +117,26 @@ export const wqfSanitizeSchema: Schema = {
     code: ["className", "class", ["style", SAFE_STYLE]],
     math: ["xmlns", "display"],
     annotation: ["encoding"],
-    img: [...(defaultSchema.attributes?.["img"] ?? []), "alt", "width", "height"],
+    img: [
+      ...(defaultSchema.attributes?.["img"] ?? []),
+      "alt",
+      "width",
+      "height",
+      // Set on remote images by rehypeMediaAssets.
+      ["loading", "lazy"],
+      ["referrerPolicy", "no-referrer"],
+    ],
     audio: ["src", "controls", "preload", "loop"],
     video: ["src", "controls", "poster", "width", "height", "preload", "loop"],
     source: ["src", "type"],
+    // Captions and subtitles for audio and video (WebVTT files).
+    track: [
+      "src",
+      ["kind", "subtitles", "captions", "descriptions", "chapters"],
+      "srcLang",
+      "label",
+      "default",
+    ],
     svg: [
       ["width", SVG_VALUE],
       ["height", SVG_VALUE],
@@ -140,5 +157,6 @@ export const wqfSanitizeSchema: Schema = {
     ...defaultSchema.protocols,
     href: [...(defaultSchema.protocols?.["href"] ?? []), "http", "https", "mailto"],
     src: [...(defaultSchema.protocols?.["src"] ?? []), "http", "https"],
+    poster: ["http", "https"],
   },
 };

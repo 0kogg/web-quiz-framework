@@ -3,6 +3,7 @@ import { basename, extname, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { issueToDiagnostic } from "../parsers/schema-diagnostics";
 import { FONT_ROLES, SiteConfigSchema, type FontRole, type SiteConfig } from "../schema";
+import type { CssSource } from "./external";
 import { toPathList } from "./paths";
 
 /** Reads and validates `quiz.config.json` (defaults when it is absent). */
@@ -66,11 +67,13 @@ export interface SiteFontFile {
 export interface SiteFont {
   family: string;
   files: SiteFontFile[];
+  /** A remote stylesheet with the family's `@font-face` rules. */
+  stylesheet?: string;
 }
 
 export interface SiteFiles {
-  /** Contents of every site-level `customCss` file, in order. */
-  customCss: string[];
+  /** Every site-level `customCss` file, in order. */
+  customCss: CssSource[];
   favicon?: SiteFile;
   logo?: SiteFile;
   /** The config's `fonts`, with their files read. */
@@ -144,7 +147,11 @@ function readFontFiles(
         ...(file.unicodeRange === undefined ? {} : { unicodeRange: file.unicodeRange }),
       });
     }
-    fonts[role] = { family: font.family, files };
+    fonts[role] = {
+      family: font.family,
+      files,
+      ...(font.stylesheet === undefined ? {} : { stylesheet: font.stylesheet }),
+    };
   }
   return fonts;
 }
@@ -177,7 +184,7 @@ export function readSiteFiles(
       continue;
     }
     try {
-      files.customCss.push(readFileSync(customCssPath, "utf8"));
+      files.customCss.push({ path: customCssPath, content: readFileSync(customCssPath, "utf8") });
     } catch (error) {
       diagnostics.push({
         severity: "error",

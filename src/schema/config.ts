@@ -11,6 +11,22 @@ export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 /** Footer links may be http(s), mailto, or relative URLs (no `javascript:` etc.). */
 const SAFE_LINK = /^(?:https?:|mailto:|(?![a-zA-Z][a-zA-Z0-9+.-]*:))/;
 
+/** An http(s) origin with nothing after it: `https://images.example.com`. */
+const OriginSchema = z.string().refine(
+  (value) => {
+    try {
+      const url = new URL(value);
+      return (
+        (url.protocol === "https:" || url.protocol === "http:") &&
+        value.replace(/\/$/, "") === url.origin
+      );
+    } catch {
+      return false;
+    }
+  },
+  { message: 'An origin looks like "https://images.example.com" (scheme and host, no path)' },
+);
+
 /** One stylesheet path or an ordered list of them. */
 export const StylesheetPathsSchema = z.union([
   z.string().min(1),
@@ -60,6 +76,15 @@ export const FontSchema = z
       .max(100)
       .regex(FONT_FAMILY, "Font family must be a plain name (letters, digits, spaces, _ . -)"),
     files: z.array(FontFileSchema).default([]),
+    /**
+     * A remote stylesheet with the `@font-face` rules (Google Fonts and
+     * similar). Its origin must be allowed by `externalResources`.
+     */
+    stylesheet: z
+      .string()
+      .regex(/^https:\/\//, "A font stylesheet must be an https:// URL")
+      .pipe(z.url())
+      .optional(),
   })
   .strict();
 
@@ -112,6 +137,12 @@ export const SiteConfigSchema = z.object({
    * flashcards work offline after the first visit (needs HTTPS or localhost).
    */
   offline: z.boolean().default(false),
+  /**
+   * Whether pages may load files from other sites (remote images, audio,
+   * video, CSS imports, font stylesheets): `false` (the default) fails the
+   * build on any, `true` allows all, and a list allows those origins only.
+   */
+  externalResources: z.union([z.boolean(), z.array(OriginSchema).min(1)]).default(false),
   /** Self-hosted (or installed) fonts for the sans, heading, and mono tokens. */
   fonts: z
     .object({

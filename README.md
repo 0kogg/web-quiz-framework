@@ -75,7 +75,7 @@ The framework ships a CLI (`wqf`, `web-quiz`, or `web-quiz-framework`):
 | `wqf convert <input> --to json\|md` | Convert between Markdown and canonical JSON quiz formats. |
 | `wqf import <file.csv\|file.txt>` | Import CSV or Anki text Q/A rows as a quiz. |
 | `wqf export <quiz> --format csv\|qti\|scorm` | Export a question table, QTI 2.1 package, or SCORM 1.2 content package. |
-| `wqf build` | Compile all quizzes and media assets into a static multi-quiz site (`dist/`). |
+| `wqf build` | Compile all quizzes and media assets into a static multi-quiz site (`dist/`). Remote files fail the build unless allowed (`externalResources`, or `--allow-external-resources`). |
 | `wqf dev` | Start a local Vite-powered development server with live reload on quiz or theme edits. |
 | `wqf init [dir]` | Scaffold a starter quiz project with `quiz.config.json`, sample quizzes, and custom CSS hooks. |
 
