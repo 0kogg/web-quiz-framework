@@ -170,6 +170,24 @@ console.log("embed fixture ok");
     throw new Error("wqf build did not produce dist/index.html");
   }
 
+  // Bundled translations and the service worker must work from an installed copy.
+  const siteDir = join(consumer, "site");
+  const configPath = join(siteDir, "quiz.config.json");
+  const config = JSON.parse(readFileSync(configPath, "utf8"));
+  writeFileSync(configPath, JSON.stringify({ ...config, locale: "fr", offline: true }, null, 2));
+  run(bin, ["build"], { cwd: siteDir, ...shellOptions });
+  const catalogPage = readFileSync(join(siteDir, "dist", "index.html"), "utf8");
+  if (
+    !catalogPage.includes('<html lang="fr" dir="ltr"') ||
+    !catalogPage.includes("Aller au contenu")
+  ) {
+    throw new Error("the fr locale was not applied from the installed package");
+  }
+  if (!existsSync(join(siteDir, "dist", "sw.js"))) {
+    throw new Error("offline: true did not produce sw.js");
+  }
+  console.log("locale and offline build ok");
+
   console.log(`Package smoke test passed (web-quiz-framework@${packageJson.version}).`);
 } finally {
   rmSync(temp, { recursive: true, force: true });

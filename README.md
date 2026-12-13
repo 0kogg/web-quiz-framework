@@ -81,6 +81,27 @@ The framework ships a CLI (`wqf`, `web-quiz`, or `web-quiz-framework`):
 
 ---
 
+## API Stability
+
+From 1.0, these follow semantic versioning: a breaking change to any of them needs a major release, and additions (new optional fields, flags, exports, or tokens) come in minor releases.
+
+- **Quiz format**: `schemaVersion: "1.0"` JSON, the Markdown syntax, and `schemas/quiz.schema.json`.
+- **Site config**: the `quiz.config.json` fields.
+- **CLI**: commands, flags, exit codes, and `wqf validate --format json` output.
+- **Package exports**: everything exported from `web-quiz-framework` (and `./client`), `./engine`, `./schema`, and `./styles.css`, including their TypeScript types.
+- **Generated site**: page URLs (`index.html`, `quizzes/<slug>/`), the embedded data blocks (`wqf-ui-data`, `wqf-quiz-data`, `wqf-quiz-key`), `localStorage` keys (old keys are migrated, never dropped), the backup file format, and share links.
+- **Attempt events**: the `wqf:*` event names and their `detail` payloads (`version: 1`).
+- **Styling**: the `--wqf-*` custom properties and the `@layer` names and order.
+
+Not covered:
+
+- **Implementing your own `QuizGrader`** (experimental until the protected mode ships). Using the default grader is covered.
+- **`.wqf-*` class names and the page markup.** They change as the UI improves; renames are listed in the changelog. Style through `--wqf-*` tokens where you can.
+- **Wording**: UI strings and bundled translations can be reworded in any release (message keys are covered).
+- Anything not exported from the package entry points.
+
+Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+
 ## Documentation Map
 
 All contributors—human or AI agent—should read the documentation below before modifying or adding code so implementations remain aligned:
@@ -94,6 +115,7 @@ All contributors—human or AI agent—should read the documentation below befor
 - [**docs/ARCHITECTURE.md**](./docs/ARCHITECTURE.md) — End-to-end build and runtime pipeline, module responsibilities, tech stack rationale, security model, and `localStorage` contract.
 - [**docs/SCHEMA.md**](./docs/SCHEMA.md) — Complete canonical JSON schema (`schemaVersion: "1.0"`), Markdown `.md` directive syntax, grading formulas, and validation rules for all question types.
 - [**docs/DESIGN.md**](./docs/DESIGN.md) — User journeys, immediate/deferred feedback rules, keyboard accessibility specs, CSS `@layer` cascade, `--wqf-*` tokens, and built-in themes.
+- [**CHANGELOG.md**](./CHANGELOG.md) — Release notes, with upgrade steps for breaking changes.
 - [**docs/PLAN.md**](./docs/PLAN.md) — Phased implementation roadmap (Phases 0–6), verification gates, and explicit v1 non-goals.
 
 ---

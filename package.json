@@ -54,6 +54,7 @@
   },
   "files": [
     "bin",
+    "CHANGELOG.md",
     "client",
     "lib",
     "locales",

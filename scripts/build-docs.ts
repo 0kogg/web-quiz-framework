@@ -30,6 +30,7 @@ const NAV_LABELS: Record<string, string> = {
   "docs/PLAN.md": "Plan",
   "AGENTS.md": "Agents",
   "CONTRIBUTING.md": "Contributing",
+  "CHANGELOG.md": "Changelog",
 };
 
 interface NavGroup {
@@ -42,7 +43,7 @@ const NAV_GROUPS: NavGroup[] = [
   { title: "Getting started", files: ["README.md", "docs/TUTORIAL.md"] },
   { title: "Authoring", files: ["docs/GUIDE.md", "docs/LLM.md", "docs/FAQ.md", "docs/SCHEMA.md"] },
   { title: "Internals", files: ["docs/ARCHITECTURE.md", "docs/DESIGN.md"] },
-  { title: "Project", files: ["docs/PLAN.md", "AGENTS.md", "CONTRIBUTING.md"] },
+  { title: "Project", files: ["CHANGELOG.md", "docs/PLAN.md", "AGENTS.md", "CONTRIBUTING.md"] },
 ];
 
 interface Heading {

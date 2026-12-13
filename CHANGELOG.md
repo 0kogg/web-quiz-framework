@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
+
+## Unreleased
+
+- `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
+- The package smoke test (`npm run test:package`) also builds a translated, offline-enabled site from the installed package.
+- README: "API Stability" section. This changelog.
+
+## 0.7.0 - 2026-12-13
+
+### Upgrading from 0.6
+
+- **`useQuiz().check()` and `finish()` return promises.** Grading now goes through a `QuizGrader`, which may be remote. Await them (`const result = await quiz.check(id)`), or ignore the return value if you only read state afterwards. `QuizPlayer`'s `onComplete` is unchanged.
+- **`useQuiz().score` adds up the grades received so far.** Questions without a grade count as `unanswered`; before, every draft answer was graded. Use `isLocked(id)` / `getResult(id)` as before.
+- **`getQuestionResult(state, questionId)`** (engine) lost its `quiz` argument; it reads the grade stored in the session.
+- **Quiz pages embed the quiz in two blocks**, `wqf-quiz-data` (public part) and `wqf-quiz-key` (answer key). Code that read `wqf-quiz-data` directly should join them with `joinCompiledQuiz(data, key)` from `web-quiz-framework/engine`.
+- **Saved drafts reset once.** The rejoined quiz has a new content hash, so an in-progress attempt saved by 0.6 starts over on the first visit. Best scores, attempt history, missed questions, and flashcard schedules are kept.
+- **Difficulty labels and the reorder announcement are translatable messages** (`difficulty.*`, `question.moved`), and `flashcards.ratingLabel` became `flashcards.nextReview`. Sites that override `messages` for these should use the new keys.
+
+### Added
+
+- **Integrity mode** (`settings.integrity`): records leaving the page, leaving full screen, and copying question text; warns, or submits at a limit; lists the rules on the intro screen and shows an integrity log on the results screen and in share links. A deterrent for classroom tests, documented as such (GUIDE §6.2).
+- **Attempt events**: `wqf:attempt-start`, `wqf:answer-checked`, `wqf:attempt-finish`, and `wqf:integrity` on `document`, with a versioned `detail` (GUIDE §6.3); `useQuiz({ onEvent })` for embedders.
+- **`QuizGrader`** and `createLocalGrader`; `useQuiz({ grader })` and `<QuizApp grader>`.
+- **Public data and answer key**: `splitCompiledQuiz` / `joinCompiledQuiz`, `PublicQuiz` and `AnswerKey` types.
+- **Offline mode** (`offline: true`): a service worker caches the whole site (GUIDE §9.1).
+- **Progress backup and restore** in Settings → Saved data.
+- **Bundled translations**: Spanish, French, German, and Arabic, chosen by `locale`; right-to-left layouts for Arabic, Hebrew, Persian, and others. Dates and numbers follow the page language.
+- Engine: `recordResult`, `recordSubmission`, `sessionScore`, `withLocalResults`, `needsSelfReview`, `isAnswer`, and the `QUESTION_GRADERS` / `ANSWER_VALIDATORS` registries; client: `QUESTION_COMPONENTS`.
+- Tests: axe accessibility scans (light and dark), opt-in screenshot tests (`npm run test:visual`), an offline browser test, and lint rules for every module boundary in AGENTS.md.
+
+### Changed
+
+- The browser bundle no longer includes Zod, which saved about 28 KB of gzipped JavaScript on every page (a quiz page went from about 58 KB to 30 KB before the 0.7 features were added).
+- `wqf dev` recompiles only changed quizzes and rebuilds the client only when framework sources change.
+- The quiz runner, results screen, and generator are split into smaller modules (no behaviour change).
+- Flashcard rating buttons use their visible text as the accessible name (WCAG 2.5.3).
+
+### Fixed
+
+- Saved progress with an answer `type` such as `"constructor"` was accepted as a valid answer.
+
+## Earlier versions
+
+Releases up to 0.6.1 have no changelog entries; see the git tags (`v0.4.1` … `v0.6.1`) and their commit messages.

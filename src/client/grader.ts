@@ -11,6 +11,11 @@ import type { CompiledQuiz } from "../schema";
  * Where answers are graded. The UI only grades through this interface, so the
  * same screens work with the in-browser engine (`createLocalGrader`) and, in
  * a protected build, with a grading server.
+ *
+ * @experimental Implementing your own grader is not yet covered by semver:
+ * the interface may gain members (such as starting an attempt on a server)
+ * before the protected mode ships (docs/PLAN.md, Phase 10). Using the default
+ * local grader, or `createLocalGrader`, is stable.
  */
 export interface QuizGrader {
   /** Grades one question of the attempt as it stands (immediate feedback). */

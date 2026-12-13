@@ -363,7 +363,7 @@ export function App({ quiz }) {
 
 Or call `useQuiz({ quiz })` directly and skip the provider. It returns the session, the presented questions (pools applied), the current index, answers, the score so far, and the actions `setAnswer`, `check`, `next`, `previous`, `goTo`, `finish`, `retry`, `setFeedbackMode`, `setDeadline`, and `recordIntegrity`.
 
-`check(id)` and `finish()` return promises, because grading goes through a `QuizGrader` (`check` one question, `submit` the attempt). The default, `createLocalGrader(quiz)`, grades in the browser with the engine; pass `useQuiz({ quiz, grader })` (or `<QuizApp grader={…} />`) to grade elsewhere. `grading` is true while the grader is working. Grades are stored in the session as they arrive.
+`check(id)` and `finish()` return promises (since 0.7), because grading goes through a `QuizGrader` (`check` one question, `submit` the attempt). The default, `createLocalGrader(quiz)`, grades in the browser with the engine; pass `useQuiz({ quiz, grader })` (or `<QuizApp grader={…} />`) to grade elsewhere (implementing your own grader is experimental until the protected mode ships; see the README's "API Stability"). `grading` is true while the grader is working. Grades are stored in the session as they arrive.
 
 Available entry points:
 
