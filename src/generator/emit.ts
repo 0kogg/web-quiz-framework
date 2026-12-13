@@ -6,6 +6,7 @@ import type { MediaAsset } from "../content";
 import type { SiteConfig } from "../schema";
 import { pageAssets, type Manifest } from "./client-assets";
 import { containsKatex, type CompiledQuizEntry } from "./compile";
+import { emitFonts } from "./fonts";
 import { withBase } from "./paths";
 import type { SiteFiles } from "./site-config";
 import {
@@ -71,8 +72,8 @@ export interface EmitSiteOptions {
 }
 
 /**
- * Writes everything after the client bundles: hashed site assets (custom
- * CSS, favicon, logo), KaTeX and media files, `data/catalog.json`, the
+ * Writes everything after the client bundles: hashed site assets (fonts,
+ * custom CSS, favicon, logo), KaTeX and media files, `data/catalog.json`, the
  * catalog page, and one page per quiz.
  */
 export function emitSite({
@@ -92,6 +93,9 @@ export function emitSite({
     return withBase(basePath, `assets/${fileName}`);
   };
 
+  const fonts = emitFonts(outDir, basePath, siteFiles.fonts);
+  // Fonts first, so the site's customCss can still change the font tokens.
+  const siteStylesheets = fonts.stylesheet === undefined ? [] : [fonts.stylesheet];
   const customStylesheet =
     siteFiles.customCss.length === 0
       ? undefined
@@ -133,12 +137,11 @@ export function emitSite({
     renderCatalogPage({
       site,
       data: catalogData,
-      assets: pageAssets(
-        manifest,
-        basePath,
-        "catalog",
-        customStylesheet === undefined ? [] : [customStylesheet],
-      ),
+      assets: pageAssets(manifest, basePath, "catalog", [
+        ...siteStylesheets,
+        ...(customStylesheet === undefined ? [] : [customStylesheet]),
+      ]),
+      fontPreloads: fonts.preloads,
       faviconHref,
       liveReload,
     }),
@@ -151,6 +154,7 @@ export function emitSite({
     if (containsKatex(entry.compiled)) {
       stylesheets.push(katexStylesheet);
     }
+    stylesheets.push(...siteStylesheets);
     if (customStylesheet !== undefined) {
       stylesheets.push(customStylesheet);
     }
@@ -166,6 +170,7 @@ export function emitSite({
         site,
         quiz: entry.compiled,
         assets: pageAssets(manifest, basePath, "quiz", stylesheets),
+        fontPreloads: fonts.preloads,
         faviconHref,
         liveReload,
       }),

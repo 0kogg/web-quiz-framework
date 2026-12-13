@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { issueToDiagnostic } from "../parsers/schema-diagnostics";
-import { SiteConfigSchema, type SiteConfig } from "../schema";
+import { FONT_ROLES, SiteConfigSchema, type FontRole, type SiteConfig } from "../schema";
 import { toPathList } from "./paths";
 
 /** Reads and validates `quiz.config.json` (defaults when it is absent). */
@@ -50,20 +50,112 @@ export interface SiteFile {
   extension: string;
 }
 
+export type FontFormat = "woff2" | "woff";
+
+export interface SiteFontFile {
+  content: Buffer;
+  /** File name without its extension, used for the hashed copy. */
+  name: string;
+  format: FontFormat;
+  /** CSS `font-weight` (a number or a variable-font range). */
+  weight?: string;
+  style: "normal" | "italic";
+  unicodeRange?: string;
+}
+
+export interface SiteFont {
+  family: string;
+  files: SiteFontFile[];
+}
+
 export interface SiteFiles {
   /** Contents of every site-level `customCss` file, in order. */
   customCss: string[];
   favicon?: SiteFile;
   logo?: SiteFile;
+  /** The config's `fonts`, with their files read. */
+  fonts: Partial<Record<FontRole, SiteFont>>;
 }
 
-/** Reads the config's `customCss`, `favicon`, and `logo` files (paths relative to the config). */
+/** The first four bytes of each accepted font format. */
+const FONT_SIGNATURES: Record<FontFormat, string> = { woff2: "wOF2", woff: "wOFF" };
+
+function readFontFiles(
+  config: SiteConfig,
+  configDir: string,
+  diagnostics: Diagnostic[],
+): Partial<Record<FontRole, SiteFont>> {
+  const fonts: Partial<Record<FontRole, SiteFont>> = {};
+  for (const role of FONT_ROLES) {
+    const font = config.fonts[role];
+    if (font === undefined) {
+      continue;
+    }
+    const files: SiteFontFile[] = [];
+    for (const file of font.files) {
+      const fontPath = resolve(configDir, file.path);
+      const extension = extname(fontPath).toLowerCase();
+      const format = extension === ".woff2" ? "woff2" : extension === ".woff" ? "woff" : undefined;
+      if (format === undefined) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_FONT_TYPE",
+          message: `Font files must be .woff2 or .woff: ${fontPath}`,
+          file: fontPath,
+        });
+        continue;
+      }
+      if (!existsSync(fontPath)) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_FONT_NOT_FOUND",
+          message: `Font file not found: ${fontPath}`,
+          file: fontPath,
+        });
+        continue;
+      }
+      let content: Buffer;
+      try {
+        content = readFileSync(fontPath);
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_FONT_READ",
+          message: `Could not read font file: ${error instanceof Error ? error.message : String(error)}`,
+          file: fontPath,
+        });
+        continue;
+      }
+      if (content.subarray(0, 4).toString("latin1") !== FONT_SIGNATURES[format]) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_FONT_TYPE",
+          message: `${fontPath} is not a ${format.toUpperCase()} font (convert TTF/OTF files to WOFF2 first)`,
+          file: fontPath,
+        });
+        continue;
+      }
+      files.push({
+        content,
+        name: basename(fontPath, extname(fontPath)),
+        format,
+        ...(file.weight === undefined ? {} : { weight: String(file.weight) }),
+        style: file.style,
+        ...(file.unicodeRange === undefined ? {} : { unicodeRange: file.unicodeRange }),
+      });
+    }
+    fonts[role] = { family: font.family, files };
+  }
+  return fonts;
+}
+
+/** Reads the config's `customCss`, `favicon`, `logo`, and font files (paths relative to the config). */
 export function readSiteFiles(
   config: SiteConfig,
   configDir: string,
   diagnostics: Diagnostic[],
 ): SiteFiles {
-  const files: SiteFiles = { customCss: [] };
+  const files: SiteFiles = { customCss: [], fonts: readFontFiles(config, configDir, diagnostics) };
   for (const customCssFile of toPathList(config.customCss)) {
     const customCssPath = resolve(configDir, customCssFile);
     if (extname(customCssPath).toLowerCase() !== ".css") {

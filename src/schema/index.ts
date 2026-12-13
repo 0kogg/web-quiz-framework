@@ -1,11 +1,22 @@
 export {
   COLOR_SCHEMES,
   DEFAULT_SITE_CONFIG,
+  FONT_ROLES,
+  FontFileSchema,
+  FontSchema,
   parseSiteConfig,
   SiteConfigSchema,
   THEME_NAMES,
 } from "./config";
-export type { ColorScheme, SiteConfig, SiteConfigInput, ThemeName } from "./config";
+export type {
+  ColorScheme,
+  FontConfig,
+  FontFileConfig,
+  FontRole,
+  SiteConfig,
+  SiteConfigInput,
+  ThemeName,
+} from "./config";
 
 export type {
   CompiledBaseQuestion,

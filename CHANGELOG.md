@@ -4,6 +4,8 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+- **Fonts** (`fonts` in `quiz.config.json`): self-hosted `.woff2`/`.woff` files, or installed fonts, for body text, headings, and code. The build copies them with hashed names, writes the `@font-face` rules, preloads the main ones, and caches them offline (GUIDE §8.2). New `--wqf-font-heading` token (defaults to the body font).
+- GUIDE §8.3 and §8.4 were §8.2 and §8.3.
 - **Fixed:** a site built without `offline` removed the service worker of a parent site on the same origin (for example `/fr/` removing the one for `/`). It now removes only a worker registered for its own base path.
 - Examples: an integrity-mode classroom quiz (`examples/quizzes/integrity.md`), and French and Arabic (right-to-left) builds of the example site at `/fr/` and `/ar/` on the demo, with browser tests for both.
 - `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.

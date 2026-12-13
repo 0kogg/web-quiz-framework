@@ -45,6 +45,8 @@ export interface CatalogPageOptions {
   site: SiteConfig;
   data: CatalogData;
   assets: PageAssets;
+  /** Font files to preload (from the config's `fonts`). */
+  fontPreloads?: readonly string[];
   faviconHref: string;
   liveReload?: boolean;
 }
@@ -53,6 +55,8 @@ export interface QuizPageOptions {
   site: SiteConfig;
   quiz: CompiledQuiz;
   assets: PageAssets;
+  /** Font files to preload (from the config's `fonts`). */
+  fontPreloads?: readonly string[];
   faviconHref: string;
   liveReload?: boolean;
 }
@@ -100,6 +104,7 @@ interface DocumentOptions {
   colorScheme: string;
   locale: string;
   stylesheets: string[];
+  fontPreloads?: readonly string[];
   faviconHref: string;
   meta: MetaTag[];
   body: string[];
@@ -120,9 +125,18 @@ function renderMetaTags(meta: MetaTag[]): string {
 }
 
 function renderDocument(options: DocumentOptions): string {
-  const stylesheets = options.stylesheets
-    .map((href) => `    <link rel="stylesheet" href="${escapeHtml(href)}" />`)
-    .join("\n");
+  // Font preloads need `crossorigin` even on the same origin, or the browser
+  // downloads the file twice.
+  const preloads = (options.fontPreloads ?? []).map(
+    (href) =>
+      `    <link rel="preload" href="${escapeHtml(href)}" as="font" type="font/${href.endsWith(".woff") ? "woff" : "woff2"}" crossorigin />`,
+  );
+  const stylesheets = [
+    ...preloads,
+    ...options.stylesheets.map(
+      (href) => `    <link rel="stylesheet" href="${escapeHtml(href)}" />`,
+    ),
+  ].join("\n");
   const liveReload =
     options.liveReload === true ? `\n    <script type="module">${LIVE_RELOAD_SCRIPT}</script>` : "";
   const noscript =
@@ -211,6 +225,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     colorScheme: site.colorScheme,
     locale: site.locale,
     stylesheets: assets.stylesheets,
+    fontPreloads: options.fontPreloads,
     faviconHref: options.faviconHref,
     meta: sharingMeta(site.title, site.description, site.title, "website"),
     noscript: `<h1>${escapeHtml(site.title)}</h1><p>${escapeHtml(site.description)}</p><ul>${noscriptQuizzes}</ul><p>${escapeHtml(
@@ -254,6 +269,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
     colorScheme: quiz.settings.colorScheme ?? site.colorScheme,
     locale: site.locale,
     stylesheets: assets.stylesheets,
+    fontPreloads: options.fontPreloads,
     faviconHref: options.faviconHref,
     meta: sharingMeta(quiz.title, description, site.title, "article"),
     noscript: `<h1>${escapeHtml(quiz.title)}</h1><p>${escapeHtml(description)}</p>${

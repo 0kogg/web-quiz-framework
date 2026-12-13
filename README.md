@@ -60,7 +60,7 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 - **Translations & Right-to-Left**: Bundled UI translations (Spanish, French, German, Arabic) chosen by `locale`, per-string `messages` overrides, and mirrored right-to-left layouts.
 - **Integrity Mode & Attempt Events**: Opt-in per-quiz integrity mode records leaving the page, leaving full screen, and copying, with warnings or automatic submission (a classroom deterrent, stated as such); `wqf:*` DOM events let a site forward attempts to its own endpoint.
 - **Offline & Portable Progress**: Opt-in `offline: true` caches the whole site with a service worker; learners can back up their progress to a file and restore it in another browser.
-- **Site Extras**: Logo, footer links, analytics hook, favicon, and per-quiz custom CSS.
+- **Site Extras**: Logo, footer links, analytics hook, favicon, self-hosted fonts, and per-quiz custom CSS.
 - **Zero-Backend Static Output**: Built artifacts (`dist/`) deploy directly to GitHub Pages, Netlify, Cloudflare Pages, S3, or any static file server.
 
 ---

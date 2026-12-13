@@ -277,6 +277,7 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
 | `offline` | `false` | Install a service worker so the site works offline after the first visit (see §9.1) |
+| `fonts` | `{}` | Self-hosted or installed fonts for body text, headings, and code (see §8.2) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 
@@ -297,7 +298,7 @@ Custom CSS wins without `!important` because it is appended to the last cascade 
 }
 ```
 
-Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, and `--wqf-font-sans`.
+Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, `--wqf-font-sans`, `--wqf-font-heading`, and `--wqf-font-mono`.
 
 Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or an ordered array of `.css` paths inside `quizzesDir`) to load stylesheets only on that quiz's page - not on its catalog card. They are appended to `@layer wqf-overrides` after the site-level custom CSS. `settings.colorScheme` (or `theme`) can likewise override the site appearance for that quiz.
 
@@ -320,7 +321,38 @@ Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`), and the bundled transl
 
 Right-to-left languages (Arabic, Hebrew, Persian, Urdu, and others) get `dir="rtl"`: the layout mirrors, arrows point the reading direction, and code, keyboard keys, and math stay left to right.
 
-### 8.2 Static Fallbacks & Sharing
+### 8.2 Fonts
+
+`fonts` sets the font for body text (`sans`), headings (`heading`), and code (`mono`). Each entry names a family and, to self-host it, lists its files (paths relative to the config):
+
+```json
+"fonts": {
+  "sans": {
+    "family": "Inter",
+    "files": [
+      { "path": "./fonts/Inter-Variable.woff2", "weight": "100 900" },
+      { "path": "./fonts/Inter-Italic-Variable.woff2", "weight": "100 900", "style": "italic" }
+    ]
+  },
+  "heading": { "family": "Fraunces", "files": [{ "path": "./fonts/Fraunces.woff2", "weight": 700 }] },
+  "mono": { "family": "JetBrains Mono", "files": [{ "path": "./fonts/JetBrainsMono.woff2" }] }
+}
+```
+
+| File field | Default | Purpose |
+| --- | --- | --- |
+| `path` | — | A `.woff2` or `.woff` file (convert TTF/OTF first; the build checks the file really is one) |
+| `weight` | — | `400`, or a range for variable fonts such as `"100 900"` |
+| `style` | `"normal"` | `normal` or `italic` |
+| `unicodeRange` | — | Characters the file covers, e.g. `"U+0600-06FF"` for an Arabic-only file |
+
+The build copies each file to `assets/fonts/` with a content hash in its name, writes the `@font-face` rules (with `font-display: swap`), and preloads the first `sans` and `heading` file. Each family falls back to the system fonts, so a missing character (or a font that fails to load) still shows text. Leave out `files` to use a font installed on the reader's device: `"heading": { "family": "Georgia" }`. Headings use the body font unless `heading` is set. The fonts come before `customCss`, which can still change the `--wqf-font-*` tokens. Fonts are part of the site, so `offline` caches them too.
+
+Check a font's licence allows self-hosting (open fonts such as those on [Fontsource](https://fontsource.org/) do). The family name only accepts letters, digits, spaces, `_`, `.`, and `-`.
+
+**Remote fonts** (Google Fonts and similar) are not a `fonts` option: every page view would send readers' IP addresses to the font host, and the site would lose them offline. Download the files instead (Fontsource, or [google-webfonts-helper](https://gwfh.mranftl.com/fonts)). If you accept those costs, an `@import url("https://…")` at the top of a `customCss` file still works.
+
+### 8.3 Static Fallbacks & Sharing
 
 Every page ships without extra configuration:
 
@@ -328,7 +360,7 @@ Every page ships without extra configuration:
 - Open Graph and Twitter meta tags (`og:title`, `og:description`, `og:type`, `og:site_name`, `twitter:card`) for link previews.
 - A built-in inline favicon unless `favicon` is configured.
 
-### 8.3 Embedding the Client
+### 8.4 Embedding the Client
 
 The same components and state layer can be used inside your own Preact site (React apps via `preact/compat`):
 

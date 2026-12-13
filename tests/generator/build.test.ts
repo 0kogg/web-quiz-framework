@@ -565,6 +565,138 @@ describe("buildSite with a build cache (wqf dev)", () => {
   }, 120_000);
 });
 
+describe("site fonts", () => {
+  let dir: string;
+  const katexFonts = join(process.cwd(), "node_modules", "katex", "dist", "fonts");
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-fonts-test-"));
+    writeWorkspace(dir, "/repo/");
+    mkdirSync(join(dir, "fonts"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function writeConfig(extra: object): void {
+    const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+    writeFileSync(join(dir, "quiz.config.json"), JSON.stringify({ ...config, ...extra }));
+  }
+
+  it("copies font files, writes @font-face rules and tokens, and preloads them", async () => {
+    for (const name of ["KaTeX_Main-Regular.woff2", "KaTeX_Main-Italic.woff2"]) {
+      writeFileSync(join(dir, "fonts", name), readFileSync(join(katexFonts, name)));
+    }
+    writeFileSync(
+      join(dir, "fonts", "Mono.woff"),
+      readFileSync(join(katexFonts, "KaTeX_Main-Regular.woff")),
+    );
+    writeFileSync(join(dir, "custom.css"), ":root { --wqf-accent: red; }");
+    writeConfig({
+      offline: true,
+      customCss: "./custom.css",
+      fonts: {
+        sans: {
+          family: "Body Font",
+          files: [
+            { path: "./fonts/KaTeX_Main-Regular.woff2", weight: "100 900" },
+            { path: "./fonts/KaTeX_Main-Italic.woff2", style: "italic" },
+          ],
+        },
+        heading: { family: "Atkinson Hyperlegible" },
+        mono: {
+          family: "Code Font",
+          files: [{ path: "./fonts/Mono.woff", unicodeRange: "U+0000-00FF" }],
+        },
+      },
+    });
+    const result = await buildSite({ cwd: dir });
+    expect(result.diagnostics).toEqual([]);
+
+    const fontFiles = readdirSync(join(dir, "dist", "assets", "fonts")).sort();
+    expect(fontFiles).toHaveLength(3);
+    expect(fontFiles.every((name) => /-[0-9a-f]{8}\.woff2?$/.test(name))).toBe(true);
+    const regular = fontFiles.find((name) => name.startsWith("KaTeX_Main-Regular-"))!;
+
+    const stylesheet = readdirSync(join(dir, "dist", "assets")).find((name) =>
+      name.startsWith("wqf-fonts-"),
+    )!;
+    const css = readFileSync(join(dir, "dist", "assets", stylesheet), "utf8");
+    expect(css).toContain(`src: url("fonts/${regular}") format("woff2");`);
+    expect(css).toContain("font-weight: 100 900;");
+    expect(css).toContain("font-style: italic;");
+    expect(css).toContain("font-display: swap;");
+    expect(css).toContain('format("woff");');
+    expect(css).toContain("unicode-range: U+0000-00FF;");
+    expect(css).toContain('--wqf-font-sans: "Body Font", system-ui, -apple-system, sans-serif;');
+    expect(css).toContain('--wqf-font-heading: "Atkinson Hyperlegible", var(--wqf-font-sans);');
+    expect(css).toContain('--wqf-font-mono: "Code Font", ui-monospace');
+    expect(css).toMatch(/@layer wqf-overrides \{\s*:root \{/);
+
+    for (const page of ["index.html", join("quizzes", "alpha-quiz", "index.html")]) {
+      const html = readFileSync(join(dir, "dist", page), "utf8");
+      // Only the first sans file: the mono file has a unicode-range, the heading has none.
+      expect(html.match(/rel="preload"/g)).toHaveLength(1);
+      expect(html).toContain(
+        `<link rel="preload" href="/repo/assets/fonts/${regular}" as="font" type="font/woff2" crossorigin />`,
+      );
+      // The fonts stylesheet comes before customCss, so custom CSS can override the tokens.
+      const fontsAt = html.indexOf(stylesheet);
+      const customAt = html.indexOf("wqf-custom-");
+      expect(fontsAt).toBeGreaterThan(0);
+      expect(customAt).toBeGreaterThan(fontsAt);
+    }
+
+    const worker = readFileSync(join(dir, "dist", "sw.js"), "utf8");
+    expect(worker).toContain(`/repo/assets/fonts/${regular}`);
+  }, 120_000);
+
+  it("writes only tokens for installed fonts and nothing without fonts", async () => {
+    writeConfig({ fonts: { heading: { family: "Georgia" } } });
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    expect(existsSync(join(dir, "dist", "assets", "fonts"))).toBe(false);
+    const stylesheet = readdirSync(join(dir, "dist", "assets")).find((name) =>
+      name.startsWith("wqf-fonts-"),
+    )!;
+    const css = readFileSync(join(dir, "dist", "assets", stylesheet), "utf8");
+    expect(css).not.toContain("@font-face");
+    expect(css).toContain('--wqf-font-heading: "Georgia", var(--wqf-font-sans);');
+    expect(readFileSync(join(dir, "dist", "index.html"), "utf8")).not.toContain('rel="preload"');
+
+    writeConfig({ fonts: {} });
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    expect(
+      readdirSync(join(dir, "dist", "assets")).some((name) => name.startsWith("wqf-fonts-")),
+    ).toBe(false);
+  }, 120_000);
+
+  it("fails on missing, misnamed, or non-font files", async () => {
+    writeFileSync(join(dir, "fonts", "Body.ttf"), "ttf");
+    writeFileSync(join(dir, "fonts", "Fake.woff2"), "not a font");
+    writeConfig({
+      fonts: {
+        sans: {
+          family: "Body",
+          files: [
+            { path: "./fonts/Missing.woff2" },
+            { path: "./fonts/Body.ttf" },
+            { path: "./fonts/Fake.woff2" },
+          ],
+        },
+      },
+    });
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      "E_FONT_NOT_FOUND",
+      "E_FONT_TYPE",
+      "E_FONT_TYPE",
+    ]);
+    expect(result.diagnostics[2]?.message).toContain("is not a WOFF2 font");
+  });
+});
+
 describe("offline service worker", () => {
   let dir: string;
 

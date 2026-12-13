@@ -165,6 +165,7 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 | Feedback | `--wqf-incorrect-bg` | `#fee2e2` | Incorrect surface tint |
 | Terminal | `--wqf-terminal-bg` / `-fg` / `-prompt` | `#0f172a` / `#e2e8f0` / `#4ade80` | Terminal transcript (same in both schemes) |
 | Typography | `--wqf-font-sans` | `system-ui, -apple-system, sans-serif` | UI & prompt font |
+| Typography | `--wqf-font-heading` | `var(--wqf-font-sans)` | Headings (`h1`–`h6` in the app) |
 | Typography | `--wqf-font-mono` | `ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
 | Typography | `--wqf-text-xs` … `--wqf-text-3xl` | `0.75rem` … `2.25rem` | Type scale (xs, sm, base, lg, xl, 2xl, 3xl) |
 | Spacing | `--wqf-space-1` … `--wqf-space-8` | `0.25rem` … `3rem` | Spacing scale |

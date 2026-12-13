@@ -17,6 +17,55 @@ export const StylesheetPathsSchema = z.union([
   z.array(z.string().min(1)).min(1),
 ]);
 
+/** Which font token a `fonts` entry sets: `--wqf-font-sans`, `-heading`, or `-mono`. */
+export const FONT_ROLES = ["sans", "heading", "mono"] as const;
+export type FontRole = (typeof FONT_ROLES)[number];
+
+/** Family names are written into CSS, so only plain names are accepted. */
+const FONT_FAMILY = /^[\p{L}\p{N}][\p{L}\p{N} _.-]*$/u;
+/** A weight or a variable-font range: `400`, `"700"`, `"100 900"`. */
+const FONT_WEIGHT = /^\d{1,4}(?: \d{1,4})?$/;
+const UNICODE_RANGE_PART = "U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?";
+const UNICODE_RANGE = new RegExp(`^${UNICODE_RANGE_PART}(?:\\s*,\\s*${UNICODE_RANGE_PART})*$`, "i");
+
+/** One self-hosted font file (`.woff2` or `.woff`), path relative to the config. */
+export const FontFileSchema = z
+  .object({
+    path: z.string().min(1),
+    weight: z
+      .union([
+        z.number().int().min(1).max(1000),
+        z
+          .string()
+          .regex(
+            FONT_WEIGHT,
+            'Font weight must be a number such as 400 or a range such as "100 900"',
+          ),
+      ])
+      .optional(),
+    style: z.enum(["normal", "italic"]).default("normal"),
+    /** CSS `unicode-range`, e.g. `"U+0600-06FF, U+0750-077F"`. */
+    unicodeRange: z
+      .string()
+      .regex(UNICODE_RANGE, 'unicodeRange must be a CSS unicode-range such as "U+0000-00FF"')
+      .optional(),
+  })
+  .strict();
+
+/** A font family for one role, with its files (none: a font installed on the device). */
+export const FontSchema = z
+  .object({
+    family: z
+      .string()
+      .max(100)
+      .regex(FONT_FAMILY, "Font family must be a plain name (letters, digits, spaces, _ . -)"),
+    files: z.array(FontFileSchema).default([]),
+  })
+  .strict();
+
+export type FontFileConfig = z.infer<typeof FontFileSchema>;
+export type FontConfig = z.infer<typeof FontSchema>;
+
 /**
  * `quiz.config.json` at the site root. Every field has a default except
  * `customCss`, so an empty object is a valid configuration.
@@ -63,6 +112,15 @@ export const SiteConfigSchema = z.object({
    * flashcards work offline after the first visit (needs HTTPS or localhost).
    */
   offline: z.boolean().default(false),
+  /** Self-hosted (or installed) fonts for the sans, heading, and mono tokens. */
+  fonts: z
+    .object({
+      sans: FontSchema.optional(),
+      heading: FontSchema.optional(),
+      mono: FontSchema.optional(),
+    })
+    .strict()
+    .default({}),
 });
 
 /** Fully-resolved site configuration (all defaults applied). */

@@ -39,6 +39,7 @@
 
     /* Typography */
     --wqf-font-sans: system-ui, -apple-system, sans-serif;
+    --wqf-font-heading: var(--wqf-font-sans);
     --wqf-font-mono: ui-monospace, SFMono-Regular, monospace;
     --wqf-text-xs: 0.75rem;
     --wqf-text-sm: 0.875rem;

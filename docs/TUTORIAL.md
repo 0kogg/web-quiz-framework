@@ -278,7 +278,7 @@ import { QuizProvider, useQuizContext } from "web-quiz-framework";
 import "web-quiz-framework/styles.css";
 ```
 
-See [GUIDE.md](./GUIDE.md) §8.3 for the full embedding example.
+See [GUIDE.md](./GUIDE.md) §8.4 for the full embedding example.
 
 ## Where to Go Next
 

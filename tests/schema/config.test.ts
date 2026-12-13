@@ -17,7 +17,50 @@ describe("SiteConfigSchema", () => {
       messages: {},
       includeSources: false,
       offline: false,
+      fonts: {},
     });
+  });
+
+  it("validates fonts", () => {
+    const config = parseSiteConfig({
+      fonts: {
+        sans: {
+          family: "Inter Variable",
+          files: [
+            { path: "./fonts/Inter.woff2", weight: "100 900" },
+            { path: "./fonts/Inter-Italic.woff2", weight: 400, style: "italic" },
+          ],
+        },
+        heading: { family: "Atkinson Hyperlegible" },
+        mono: {
+          family: "JetBrains_Mono",
+          files: [{ path: "./fonts/mono-ar.woff2", unicodeRange: "U+0600-06FF, u+0750-077F" }],
+        },
+      },
+    });
+    expect(config.fonts.heading).toEqual({ family: "Atkinson Hyperlegible", files: [] });
+    expect(config.fonts.sans?.files[0]?.style).toBe("normal");
+
+    const rejects = (fonts: unknown): boolean => !SiteConfigSchema.safeParse({ fonts }).success;
+    // Family names end up in CSS, so quotes, semicolons, and braces are refused.
+    expect(rejects({ sans: { family: 'Inter"; } body { x: "' } })).toBe(true);
+    expect(rejects({ sans: { family: "Inter, serif" } })).toBe(true);
+    expect(rejects({ sans: { family: "" } })).toBe(true);
+    expect(
+      rejects({ sans: { family: "Inter", files: [{ path: "a.woff2", weight: "bold" }] } }),
+    ).toBe(true);
+    expect(rejects({ sans: { family: "Inter", files: [{ path: "a.woff2", weight: 1001 }] } })).toBe(
+      true,
+    );
+    expect(
+      rejects({
+        sans: { family: "Inter", files: [{ path: "a.woff2", unicodeRange: "U+00-FF; x" }] },
+      }),
+    ).toBe(true);
+    expect(rejects({ serif: { family: "Lora" } })).toBe(true);
+    expect(rejects({ sans: { family: "Inter", url: "https://fonts.example/inter.css" } })).toBe(
+      true,
+    );
   });
 
   it("accepts a fully specified configuration", () => {

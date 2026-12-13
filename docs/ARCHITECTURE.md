@@ -117,7 +117,7 @@ A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before ans
 - Discovers all `.json` and `.md` quiz files in the configured `quizzesDir` (ignoring files prefixed with `_` or inside `assets/`).
 - Runs `parsers` -> `schema` -> `content` pipeline for every quiz and generates unique `slug` routes (failing on duplicate slugs).
 - Uses the prebuilt client assets shipped in the package (or builds `src/client/` with Vite in a source checkout), including KaTeX CSS/fonts only when math was compiled, plus site-level and per-quiz `customCss`.
-- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
+- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, self-hosted fonts (`fonts`: hashed copies in `assets/fonts/`, one `wqf-fonts-<hash>.css` with the `@font-face` rules and `--wqf-font-*` tokens in `wqf-overrides`, linked before `customCss`, and `<link rel="preload">` for the first sans and heading file), and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
 - Merges the bundled translation for `locale` (`locales/<tag>.json`, then `locales/<language>.json`) under the site's `messages`, embeds the result in each page, and sets `<html dir="rtl">` for right-to-left languages.
 - With `offline: true`, writes `sw.js` last, precaching every emitted file under a cache name versioned by the site's content hash.
@@ -313,6 +313,8 @@ dist/
 │   ├── catalog-<hash>.js
 │   ├── quiz-<hash>.js
 │   ├── styles-<hash>.css
+│   ├── wqf-fonts-<hash>.css      # @font-face rules + font tokens (only with fonts)
+│   ├── fonts/                    # Hashed copies of the configured font files
 │   ├── katex/                    # Self-hosted KaTeX fonts (no external CDN required)
 │   └── media/
 │       └── <quizSlug>/           # Copied local images, audio, video

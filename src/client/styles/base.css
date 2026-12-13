@@ -35,6 +35,10 @@
     padding: 0 var(--wqf-page-padding) var(--wqf-space-7);
   }
 
+  .wqf-root :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--wqf-font-heading);
+  }
+
   .wqf-root h1,
   .wqf-root h2,
   .wqf-root h3,
